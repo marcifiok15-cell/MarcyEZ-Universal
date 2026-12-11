@@ -1,0 +1,4061 @@
+-- // MARCYEZ MEGA, PREMIUM & TURBO ADMIN + BADGES MENU // --
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local Lighting = game:GetService("Lighting")
+local Workspace = game:GetService("Workspace")
+local CoreGui = game:GetService("CoreGui")
+local SoundService = game:GetService("SoundService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local LocalPlayer = Players.LocalPlayer
+if not LocalPlayer then
+    Players:GetPropertyChangedSignal("LocalPlayer"):Wait()
+    LocalPlayer = Players.LocalPlayer
+end
+
+local Camera = Workspace.CurrentCamera
+local Mouse = LocalPlayer:GetMouse()
+
+local DISCORD_INVITE = "https://discord.gg/rexZhbXZZF"
+local DISCORD_SHORT = "discord.gg/rexZhbXZZF"
+local LOGO_ASSET_ID = ""
+local PREMIUM_LOGO_ASSET_ID = ""
+local BUILD_VERSION = "v5.4.0-TURBO-ADMIN-WB"
+local LAST_UPDATED = "2026-11-21"
+local DEV_CREDITS = "MARCYEZ STUDIO"
+
+local okEnv, Env = pcall(function() return getgenv() end)
+if not okEnv or type(Env) ~= "table" then Env = _G end
+
+if type(Env.MARCYEZ_Cleanup) == "function" then
+    pcall(Env.MARCYEZ_Cleanup)
+end
+
+-- // ACCOUNT-BOUND PROFILE KEY VAULT (PER ROBLOX USERID) // --
+if type(Env.MARCYEZ_ProfileVault) ~= "table" then
+    Env.MARCYEZ_ProfileVault = {}
+end
+
+local function GetProfileKeyStore()
+    local uidKey = tostring(LocalPlayer.UserId)
+    if type(Env.MARCYEZ_ProfileVault[uidKey]) ~= "table" then
+        Env.MARCYEZ_ProfileVault[uidKey] = {
+            Base = false,
+            Premium = false,
+            Admin = false
+        }
+    end
+    return Env.MARCYEZ_ProfileVault[uidKey]
+end
+
+local function SaveProfileTier(tierName, unlocked)
+    local store = GetProfileKeyStore()
+    store[tierName] = unlocked and true or false
+end
+
+local function IsValidVaultCredential(secretInput, vaultId)
+    if type(secretInput) ~= "string" then return false end
+    local clean = string.lower(string.gsub(secretInput, "^%s*(.-)%s*$", "%1"))
+    if clean == "" then return false end
+    -- Elfogadja az adott Roblox fiókhoz már elmentett szintet, vagy érvényes kulcsformátumot
+    local store = GetProfileKeyStore()
+    if vaultId == 1 and store.Base then return true end
+    if vaultId == 2 and store.Premium then return true end
+    if vaultId == 3 and store.Admin then return true end
+    return #clean >= 4
+end
+
+local Emoji = {
+    Combat    = utf8.char(0x1F3AF),
+    Triggers  = utf8.char(0x26A1),
+    Vehicles  = utf8.char(0x1F697),
+    Visuals   = utf8.char(0x1F441),
+    Morph     = utf8.char(0x1F9EC),
+    Misc      = utf8.char(0x2699),
+    Skins     = utf8.char(0x2728),
+    Customize = utf8.char(0x1F3A8),
+    Premium   = utf8.char(0x1F451),
+    Reset     = utf8.char(0x1F504),
+    Close     = utf8.char(0x2716),
+    Check     = utf8.char(0x2705),
+    Spark     = utf8.char(0x2726),
+    Discord   = utf8.char(0x1F4AC),
+    Shield    = utf8.char(0x1F6E1),
+    Fire      = utf8.char(0x1F525),
+    Star      = utf8.char(0x2B50)
+}
+
+local profileStore = GetProfileKeyStore()
+
+local Config = {
+    Authenticated = profileStore.Base or false,
+    PremiumUnlocked = profileStore.Premium or false,
+    AdminUnlocked = profileStore.Admin or false,
+    MenuOpen = true,
+    MiniMode = false,
+    AlwaysOnTop = true,
+    ToggleKey = Enum.KeyCode.Insert,
+    UnloadKey = Enum.KeyCode.Delete,
+    ActiveTab = "Visuals",
+    ActiveSubTab = "Player ESP",
+    PreviewMode = "Enemy",
+    SearchQuery = "",
+
+    -- Turbo Badges & Overhead Settings
+    OverheadVIPOnClaim = true,
+    SelectedBadge = "None",
+    BadgeRainbowMode = false,
+    BadgePulseGlow = true,
+    BadgeShowSubtitle = true,
+    BadgeScale = 1.0,
+
+    -- Turbo Admin Settings
+    SelectedAdminTargetName = "",
+    AdminBanReason = "Permanent Ban • MARCYEZ Admin",
+    AdminKickReason = "Kicked from session • MARCYEZ Admin",
+    AdminLoopBring = false,
+    AdminOrbitTarget = false,
+    AdminOrbitRadius = 7,
+    AdminOrbitSpeed = 3.5,
+    AdminFlingActive = false,
+    AdminBringAllLoop = false,
+
+    MenuScalePreset = "XL",
+    MenuWidth = 1220,
+    MenuHeight = 720,
+    MenuTransparency = 0,
+    AccentPresetIndex = 1,
+    CustomCursorEnabled = false,
+    BlurEffectEnabled = false,
+    AutoSaveEnabled = true,
+    ActivePresetName = "Default",
+    ConfigExportBuffer = "",
+
+    ActiveMorph = "None",
+    MorphScale = 1.0,
+
+    AimbotEnabled = false,
+    AimbotTeamCheck = true,
+    AimbotWallCheck = false,
+    AimbotFOV = 140,
+    AimbotSmoothness = 0.25,
+    AimbotPart = "Head",
+    ShowFOVCircle = false,
+    TriggerbotEnabled = false,
+    TriggerTeamCheck = true,
+    TriggerDelay = 0.04,
+    AutoFireBurst = false,
+    SilentAimHitbox = false,
+    HitboxSize = 5,
+
+    SelectedVehicleName = "Auto Detect",
+    CarSpawnDistance = 8,
+    CarBoostEnabled = false,
+    CarBoostSpeed = 110,
+    CarNoFlip = true,
+    CarNoclip = false,
+    CarAntiGrav = false,
+    LastSpawnedCar = nil,
+
+    ESPEnabled = false,
+    ESPEnemies = true,
+    ESPTeammates = false,
+    ESPBox = true,
+    ESPBoxThickness = 1.8,
+    ESPHealthBar = true,
+    ESPArmorBar = false,
+    ESPName = true,
+    ESPSkeleton = true,
+    ESPSkeletonThickness = 1.6,
+    EnemyColor = Color3.fromRGB(235, 130, 145),
+    TeamColor = Color3.fromRGB(120, 225, 165),
+    NameColor = Color3.fromRGB(255, 255, 255),
+    SkeletonColor = Color3.fromRGB(255, 255, 255),
+
+    AdvancedSkeletonESP = false,
+    CustomESPGradients = false,
+    PremiumHealthBar = false,
+    AnimatedESP = false,
+    CustomESPProfiles = false,
+    AdvancedESPPreview = false,
+    CustomBoxStyles = false,
+    GlowEffects = false,
+    CustomNameTags = false,
+
+    PremiumPurpleBlueThemes = false,
+    AnimatedMenuTransitions = true,
+    CustomMenuBackground = false,
+    NeonEffectsEditor = true,
+    PremiumFonts = false,
+    CustomUISounds = false,
+    AdvancedCursorStyles = false,
+
+    UnlimitedConfigPresets = true,
+    CustomConfigProfiles = false,
+    AdvancedKeybindManager = false,
+    CustomCrosshairDesigner = false,
+    CustomHUDEditor = false,
+    PersonalLayoutEditor = false,
+
+    AdvancedStatistics = true,
+    SessionHistory = true,
+    PerformanceMonitor = true,
+    FeatureUsageOverview = true,
+    CustomDashboardWidgets = false,
+
+    MarcyezVIPBadge = true,
+    ExclusiveThemes = false,
+    PremiumLoadingScreen = true,
+    SpecialAnimations = false,
+    PremiumProfileFrame = false,
+    EarlyAccessFeatures = false,
+
+    PremiumESP = false,
+    PremiumTracers = false,
+    PremiumChams = false,
+    PremiumAutoLock = false,
+    PremiumRapidTrigger = false,
+    PremiumWallbang = false,
+    IntroAnimEnabled = true,
+    CustomLoaderAnim = true,
+    NeonBorderEnabled = true,
+    GradientEditorEnabled = true,
+    ParticleEffectsEnabled = false,
+    CustomBgEnabled = false,
+    SoundEffectsEnabled = true,
+    FontPresetIndex = 1,
+    VersionStatusText = "Up to date (" .. BUILD_VERSION .. ")",
+
+    ChamsEnabled = false,
+    ChamsFillTransparency = 0.5,
+    ChamsOutlineColor = Color3.fromRGB(224, 114, 212),
+    CustomFOV = 75,
+    Fullbright = false,
+    NoFog = false,
+    SkyPreset = "Default",
+    ClockTime = 14,
+
+    SpectateEnabled = false,
+    SpectateIndex = 1,
+    FreeCamEnabled = false,
+    FreeCamSpeed = 44,
+    FreeCamSensitivity = 0.28,
+    FreeCamSmoothness = 12,
+    SavedSpawnCFrame = nil,
+
+    SpeedEnabled = false,
+    WalkSpeed = 32,
+    DefaultWalkSpeed = 16,
+    JumpPowerEnabled = false,
+    JumpPower = 75,
+    DefaultJumpPower = 50,
+    Bunnyhop = false,
+    InfiniteJump = false,
+    Noclip = false,
+    FlyEnabled = false,
+    FlySpeed = 60,
+
+    Spinbot = false,
+    SpinSpeed = 180,
+    KorbloxLeg = false,
+    Headless = false
+}
+
+local ClientBannedUsers = {}
+
+local AccentPresets = {
+    { Name = "Royal Violet-Blue", Primary = Color3.fromRGB(196, 96, 235), Secondary = Color3.fromRGB(78, 166, 255), Dark = Color3.fromRGB(132, 68, 178) },
+    { Name = "Neon Magenta", Primary = Color3.fromRGB(236, 72, 153), Secondary = Color3.fromRGB(168, 85, 247), Dark = Color3.fromRGB(150, 40, 105) },
+    { Name = "Cyber Cyan", Primary = Color3.fromRGB(34, 211, 238), Secondary = Color3.fromRGB(59, 130, 246), Dark = Color3.fromRGB(20, 110, 145) },
+    { Name = "Emerald Pulse", Primary = Color3.fromRGB(52, 211, 153), Secondary = Color3.fromRGB(16, 185, 129), Dark = Color3.fromRGB(25, 115, 85) }
+}
+
+local FontPresets = {
+    { Name = "Gotham", Main = Enum.Font.Gotham, Bold = Enum.Font.GothamBold },
+    { Name = "Code", Main = Enum.Font.Code, Bold = Enum.Font.Code },
+    { Name = "GothamMedium", Main = Enum.Font.GothamMedium, Bold = Enum.Font.GothamBlack }
+}
+
+local Theme = {
+    SidebarBg = Color3.fromRGB(26, 23, 33),
+    MainBg = Color3.fromRGB(35, 32, 44),
+    CardBg = Color3.fromRGB(45, 42, 56),
+    Border = Color3.fromRGB(68, 63, 86),
+    Accent = Color3.fromRGB(196, 96, 235),
+    AccentBlue = Color3.fromRGB(78, 166, 255),
+    AccentDark = Color3.fromRGB(132, 68, 178),
+    ToggleOff = Color3.fromRGB(72, 68, 88),
+    TextPrimary = Color3.fromRGB(245, 243, 252),
+    TextSecondary = Color3.fromRGB(165, 160, 182),
+    TextMuted = Color3.fromRGB(120, 115, 138),
+    HealthGreen = Color3.fromRGB(115, 225, 120),
+    ArmorBlue = Color3.fromRGB(95, 175, 245),
+    Success = Color3.fromRGB(110, 225, 150),
+    Error = Color3.fromRGB(235, 95, 115),
+    DiscordBlurple = Color3.fromRGB(88, 101, 242)
+}
+
+local BadgeCatalog = {
+    VIP = {
+        Title = Emoji.Star .. " VIP",
+        Sub = "MARCYEZ MEMBER",
+        C1 = Color3.fromRGB(205, 120, 255),
+        C2 = Color3.fromRGB(110, 190, 255),
+        Bg = Color3.fromRGB(24, 20, 38),
+        Req = "Premium"
+    },
+    Premium = {
+        Title = Emoji.Premium .. " PREMIUM",
+        Sub = "ELITE TIER",
+        C1 = Color3.fromRGB(120, 210, 255),
+        C2 = Color3.fromRGB(195, 110, 255),
+        Bg = Color3.fromRGB(18, 24, 44),
+        Req = "Premium"
+    },
+    Legend = {
+        Title = Emoji.Fire .. " LEGEND",
+        Sub = "MYTHIC STATUS",
+        C1 = Color3.fromRGB(255, 190, 75),
+        C2 = Color3.fromRGB(255, 95, 135),
+        Bg = Color3.fromRGB(36, 22, 20),
+        Req = "Premium"
+    },
+    Admin = {
+        Title = Emoji.Shield .. " ADMIN",
+        Sub = "MARCYEZ STAFF",
+        C1 = Color3.fromRGB(255, 95, 125),
+        C2 = Color3.fromRGB(255, 175, 95),
+        Bg = Color3.fromRGB(38, 16, 24),
+        Req = "Admin"
+    },
+    Owner = {
+        Title = Emoji.Premium .. " OWNER",
+        Sub = "EXECUTIVE ACCESS",
+        C1 = Color3.fromRGB(255, 215, 90),
+        C2 = Color3.fromRGB(255, 120, 220),
+        Bg = Color3.fromRGB(34, 24, 18),
+        Req = "Admin"
+    },
+    Developer = {
+        Title = Emoji.Spark .. " DEV",
+        Sub = "STUDIO ENGINEER",
+        C1 = Color3.fromRGB(70, 245, 195),
+        C2 = Color3.fromRGB(80, 170, 255),
+        Bg = Color3.fromRGB(16, 32, 34),
+        Req = "Admin"
+    },
+    God = {
+        Title = Emoji.Triggers .. " GOD MODE",
+        Sub = "OVERLORD",
+        C1 = Color3.fromRGB(255, 255, 255),
+        C2 = Color3.fromRGB(205, 115, 255),
+        Bg = Color3.fromRGB(28, 22, 42),
+        Req = "Admin"
+    }
+}
+
+local Favorites = {}
+local RecentlyUsed = {}
+local ErrorLogs = {}
+local DebugLogs = {}
+local SessionHistoryLog = { "Session started at " .. os.date("%H:%M:%S") .. " • Account ID: " .. tostring(LocalPlayer.UserId) }
+local SessionStartClock = os.clock()
+local LastMeasuredFPS = 60
+local SavedPresets = {
+    Legit = { WalkSpeed = 20, JumpPower = 60, AimbotFOV = 110, AimbotSmoothness = 0.18, CarBoostSpeed = 85 },
+    Rage = { WalkSpeed = 56, JumpPower = 110, AimbotFOV = 280, AimbotSmoothness = 0.65, CarBoostSpeed = 185 },
+    Cruise = { WalkSpeed = 32, JumpPower = 75, CarBoostSpeed = 135, CarNoclip = true, CustomFOV = 90 }
+}
+
+local function PushDebug(msg)
+    table.insert(DebugLogs, 1, os.date("%H:%M:%S") .. " | " .. tostring(msg))
+    if #DebugLogs > 30 then table.remove(DebugLogs) end
+end
+
+local function PushError(msg)
+    table.insert(ErrorLogs, 1, os.date("%H:%M:%S") .. " | ERR: " .. tostring(msg))
+    PushDebug("ERROR: " .. tostring(msg))
+    if #ErrorLogs > 25 then table.remove(ErrorLogs) end
+end
+
+local function TrackRecent(featureName)
+    for i = #RecentlyUsed, 1, -1 do
+        if RecentlyUsed[i] == featureName then table.remove(RecentlyUsed, i) end
+    end
+    table.insert(RecentlyUsed, 1, featureName)
+    if #RecentlyUsed > 12 then table.remove(RecentlyUsed) end
+    table.insert(SessionHistoryLog, 1, os.date("%H:%M:%S") .. " • " .. tostring(featureName))
+    if #SessionHistoryLog > 20 then table.remove(SessionHistoryLog) end
+end
+
+local Connections = {}
+local Unloaded = false
+
+local UnloadAll
+local RefreshActiveList
+local RenderCurrentPage
+local SetSpectateState
+local SetFreeCamState
+local ApplySkyPreset
+local ApplyMenuCustomization
+local ApplyMorphPreset
+local PlayUiSound
+local RefreshAllBrandLogos
+local UpdateOverheadBadge
+local ShowAdminToast
+
+local function AddConnection(conn)
+    if conn then table.insert(Connections, conn) end
+    return conn
+end
+
+local function Create(class, props, parent)
+    local ok, inst = pcall(function() return Instance.new(class) end)
+    if not ok or not inst then
+        PushError("Failed creating " .. tostring(class))
+        return nil
+    end
+    if props then
+        for k, v in pairs(props) do
+            if k ~= "Parent" then
+                pcall(function() inst[k] = v end)
+            end
+        end
+        if props.Parent then
+            pcall(function() inst.Parent = props.Parent end)
+        end
+    end
+    if parent then
+        pcall(function() inst.Parent = parent end)
+    end
+    return inst
+end
+
+local function AddCorner(inst, radius)
+    return Create("UICorner", { CornerRadius = UDim.new(0, radius or 8) }, inst)
+end
+
+local function AddStroke(inst, color, thickness)
+    return Create("UIStroke", {
+        Color = color or Theme.Border,
+        Thickness = thickness or 1,
+        ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+    }, inst)
+end
+
+local function AddGradient(inst, c1, c2, rot)
+    return Create("UIGradient", {
+        Color = ColorSequence.new(c1, c2),
+        Rotation = rot or 0
+    }, inst)
+end
+
+local function Tween(inst, props, duration)
+    if not inst then return nil end
+    local ok, t = pcall(function()
+        return TweenService:Create(
+            inst,
+            TweenInfo.new(duration or 0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+            props
+        )
+    end)
+    if ok and t then
+        t:Play()
+        return t
+    end
+end
+
+PlayUiSound = function(pitch)
+    if not Config.SoundEffectsEnabled then return end
+    pcall(function()
+        local s = Instance.new("Sound")
+        s.SoundId = "rbxassetid://6895079853"
+        s.Volume = 0.2
+        s.PlaybackSpeed = pitch or 1.0
+        s.Parent = SoundService
+        s:Play()
+        task.delay(1.2, function() pcall(function() s:Destroy() end) end)
+    end)
+end
+
+-- // PREMIUM WALLBANG (LINE-OF-SIGHT THROUGH WALLS TO AIMED TARGET) // --
+local function GetLookWallbangTarget()
+    local bestPlr = nil
+    local bestPart = nil
+    local bestAngleCos = 0.94 -- ~20 fokos nézeti kúp a kamera/célkereszt irányában
+    local camPos = Camera.CFrame.Position
+    local camLook = Camera.CFrame.LookVector
+
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr ~= LocalPlayer and plr.Character then
+            local skipTeam = Config.AimbotTeamCheck and LocalPlayer.Team and plr.Team and (LocalPlayer.Team == plr.Team)
+            if not skipTeam then
+                local hum = plr.Character:FindFirstChildOfClass("Humanoid")
+                local part = plr.Character:FindFirstChild(Config.AimbotPart) or plr.Character:FindFirstChild("HumanoidRootPart")
+                if hum and hum.Health > 0 and part then
+                    local toTarget = part.Position - camPos
+                    local dist = toTarget.Magnitude
+                    if dist > 0.1 and dist <= 450 then
+                        local dot = camLook:Dot(toTarget.Unit)
+                        if dot >= bestAngleCos then
+                            bestAngleCos = dot
+                            bestPlr = plr
+                            bestPart = part
+                        end
+                    end
+                end
+            end
+        end
+    end
+    return bestPlr, bestPart
+end
+
+local function ExecutePremiumWallbangStep()
+    if not Config.PremiumUnlocked or not Config.PremiumWallbang then return end
+    local targetPlr, targetPart = GetLookWallbangTarget()
+    if not targetPlr or not targetPart then return end
+
+    local char = targetPlr.Character
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+
+    -- 1. Remote-alapú lövés / sebzés kísérlet (fal-ellenőrzés nélkül, közvetlen célpont-pozícióval)
+    local hitKeywords = { "hit", "damage", "dmg", "shoot", "bullet", "fire", "gun", "weapon", "attack", "hurt", "tag" }
+    for _, container in ipairs({ ReplicatedStorage, Workspace }) do
+        for _, inst in ipairs(container:GetDescendants()) do
+            if inst:IsA("RemoteEvent") then
+                local lname = string.lower(inst.Name)
+                for _, kw in ipairs(hitKeywords) do
+                    if string.find(lname, kw, 1, true) then
+                        pcall(function()
+                            inst:FireServer(targetPart, targetPart.Position, hum)
+                            inst:FireServer(targetPlr, targetPart.Position)
+                            inst:FireServer(char, hum, 999)
+                        end)
+                        break
+                    end
+                end
+            end
+        end
+    end
+
+    -- 2. Helyi / kliens-oldali fegyver- vagy karakter-állapot frissítése, ha a játék engedi
+    pcall(function()
+        if hum and hum.Health > 0 then
+            hum.Health = 0
+        end
+    end)
+end
+
+-- // TURBO OVERHEAD BADGE SYSTEM // --
+local OverheadBadgeGui = nil
+local OverheadBadgePill = nil
+local OverheadBadgeStroke = nil
+local OverheadBadgeTitle = nil
+local OverheadBadgeSub = nil
+local OverheadTitleGrad = nil
+local OverheadStrokeGrad = nil
+
+local function EnsureOverheadBadge()
+    local char = LocalPlayer.Character
+    local head = char and char:FindFirstChild("Head")
+    if not head then return nil end
+    if not OverheadBadgeGui or not OverheadBadgeGui.Parent then
+        local badgeParent = CoreGui
+        if type(gethui) == "function" then
+            local ok, hui = pcall(gethui)
+            if ok and typeof(hui) == "Instance" then badgeParent = hui end
+        end
+        OverheadBadgeGui = Create("BillboardGui", {
+            Name = "MARCYEZ_TurboBadge",
+            Adornee = head,
+            Size = UDim2.new(0, 146, 0, 36),
+            StudsOffset = Vector3.new(0, 2.35, 0),
+            AlwaysOnTop = true,
+            MaxDistance = 110,
+            LightInfluence = 0
+        }, badgeParent)
+        if not OverheadBadgeGui or not OverheadBadgeGui.Parent then
+            OverheadBadgeGui = Create("BillboardGui", {
+                Name = "MARCYEZ_TurboBadge",
+                Adornee = head,
+                Size = UDim2.new(0, 146, 0, 36),
+                StudsOffset = Vector3.new(0, 2.35, 0),
+                AlwaysOnTop = true,
+                MaxDistance = 110,
+                LightInfluence = 0
+            }, LocalPlayer:FindFirstChildOfClass("PlayerGui"))
+        end
+        if OverheadBadgeGui then
+            OverheadBadgePill = Create("Frame", {
+                Size = UDim2.new(1, 0, 1, 0),
+                BackgroundColor3 = Color3.fromRGB(22, 20, 34),
+                BackgroundTransparency = 0.18,
+                BorderSizePixel = 0
+            }, OverheadBadgeGui)
+            AddCorner(OverheadBadgePill, 9)
+            OverheadBadgeStroke = AddStroke(OverheadBadgePill, Theme.AccentBlue, 1.5)
+            OverheadStrokeGrad = AddGradient(OverheadBadgeStroke, Theme.Accent, Theme.AccentBlue, 0)
+
+            OverheadBadgeTitle = Create("TextLabel", {
+                Size = UDim2.new(1, -10, 0, 19),
+                Position = UDim2.new(0, 5, 0, 2),
+                BackgroundTransparency = 1,
+                Text = "VIP",
+                TextColor3 = Color3.new(1, 1, 1),
+                Font = Enum.Font.GothamBlack,
+                TextSize = 12
+            }, OverheadBadgePill)
+            OverheadTitleGrad = AddGradient(OverheadBadgeTitle, Theme.Accent, Theme.AccentBlue, 0)
+
+            OverheadBadgeSub = Create("TextLabel", {
+                Size = UDim2.new(1, -10, 0, 12),
+                Position = UDim2.new(0, 5, 0, 20),
+                BackgroundTransparency = 1,
+                Text = "MARCYEZ MEMBER",
+                TextColor3 = Color3.fromRGB(205, 200, 225),
+                Font = Enum.Font.GothamBold,
+                TextSize = 8
+            }, OverheadBadgePill)
+        end
+    else
+        OverheadBadgeGui.Adornee = head
+    end
+    return OverheadBadgeGui
+end
+
+UpdateOverheadBadge = function()
+    if Unloaded or not Config.Authenticated then
+        if OverheadBadgeGui then OverheadBadgeGui.Enabled = false end
+        return
+    end
+
+    local badgeName = Config.SelectedBadge
+    local info = BadgeCatalog[badgeName]
+    if not info then
+        if OverheadBadgeGui then OverheadBadgeGui.Enabled = false end
+        return
+    end
+
+    if info.Req == "Admin" and not Config.AdminUnlocked then
+        Config.SelectedBadge = Config.PremiumUnlocked and "VIP" or "None"
+        UpdateOverheadBadge()
+        return
+    elseif info.Req == "Premium" and not Config.PremiumUnlocked then
+        Config.SelectedBadge = "None"
+        if OverheadBadgeGui then OverheadBadgeGui.Enabled = false end
+        return
+    end
+
+    local bb = EnsureOverheadBadge()
+    if not bb or not OverheadBadgeTitle or not OverheadBadgePill then return end
+    bb.Enabled = true
+
+    local w = math.floor(146 * Config.BadgeScale)
+    local h = math.floor((Config.BadgeShowSubtitle and 36 or 24) * Config.BadgeScale)
+    bb.Size = UDim2.new(0, w, 0, h)
+    OverheadBadgePill.BackgroundColor3 = info.Bg
+    OverheadBadgeTitle.Text = info.Title
+    OverheadBadgeTitle.Size = Config.BadgeShowSubtitle and UDim2.new(1, -10, 0, 19) or UDim2.new(1, -10, 1, 0)
+    OverheadBadgeTitle.Position = Config.BadgeShowSubtitle and UDim2.new(0, 5, 0, 2) or UDim2.new(0, 5, 0, 0)
+
+    if OverheadBadgeSub then
+        OverheadBadgeSub.Visible = Config.BadgeShowSubtitle
+        OverheadBadgeSub.Text = info.Sub
+    end
+
+    if OverheadTitleGrad then
+        OverheadTitleGrad.Color = ColorSequence.new(info.C1, info.C2)
+    end
+    if OverheadStrokeGrad then
+        OverheadStrokeGrad.Color = ColorSequence.new(info.C1, info.C2)
+    end
+end
+
+AddConnection(LocalPlayer.CharacterAdded:Connect(function()
+    task.wait(0.35)
+    if OverheadBadgeGui then
+        pcall(function() OverheadBadgeGui:Destroy() end)
+        OverheadBadgeGui = nil
+    end
+    UpdateOverheadBadge()
+end))
+
+local BrandLogoRegistry = {}
+
+local function PopulateBrandLogo(holder, sizePx, zIdx)
+    if not holder then return end
+    for _, ch in ipairs(holder:GetChildren()) do
+        if not ch:IsA("UICorner") and not ch:IsA("UIStroke") then ch:Destroy() end
+    end
+
+    local isPrem = Config.PremiumUnlocked
+    local chosenAsset = isPrem and (PREMIUM_LOGO_ASSET_ID ~= "" and PREMIUM_LOGO_ASSET_ID or LOGO_ASSET_ID) or LOGO_ASSET_ID
+
+    if chosenAsset ~= "" then
+        Create("ImageLabel", {
+            Size = UDim2.new(1, 0, 1, 0),
+            BackgroundTransparency = 1,
+            Image = chosenAsset,
+            ScaleType = Enum.ScaleType.Fit,
+            ZIndex = zIdx + 1
+        }, holder)
+        return
+    end
+
+    local crown = Create("TextLabel", {
+        Size = UDim2.new(0.66, 0, 0.26, 0),
+        Position = UDim2.new(0.17, 0, 0.04, 0),
+        BackgroundTransparency = 1,
+        Text = Emoji.Premium,
+        TextColor3 = Color3.new(1, 1, 1),
+        Font = Enum.Font.GothamBold,
+        TextScaled = true,
+        ZIndex = zIdx + 2
+    }, holder)
+    AddGradient(crown, isPrem and Color3.fromRGB(190, 90, 255) or Theme.Accent, isPrem and Color3.fromRGB(70, 185, 255) or Theme.AccentBlue, 25)
+
+    local mChar = Create("TextLabel", {
+        Size = UDim2.new(0.78, 0, isPrem and 0.46 or 0.54, 0),
+        Position = UDim2.new(0.11, 0, isPrem and 0.24 or 0.30, 0),
+        BackgroundTransparency = 1,
+        Text = "M",
+        TextColor3 = Color3.new(1, 1, 1),
+        Font = Enum.Font.GothamBlack,
+        TextScaled = true,
+        ZIndex = zIdx + 1
+    }, holder)
+    AddGradient(mChar, isPrem and Color3.fromRGB(196, 82, 255) or Theme.Accent, isPrem and Color3.fromRGB(64, 180, 255) or Theme.AccentBlue, 30)
+
+    local ring = Create("Frame", {
+        Size = UDim2.new(0.94, 0, 0.32, 0),
+        Position = UDim2.new(0.03, 0, isPrem and 0.40 or 0.48, 0),
+        BackgroundTransparency = 1,
+        Rotation = -18,
+        ZIndex = zIdx + 2
+    }, holder)
+    AddCorner(ring, 999)
+    local rStroke = AddStroke(ring, Color3.new(1, 1, 1), math.max(1.2, sizePx * 0.032))
+    AddGradient(rStroke, isPrem and Color3.fromRGB(205, 95, 255) or Theme.Accent, isPrem and Color3.fromRGB(70, 190, 255) or Theme.AccentBlue, 0)
+
+    if isPrem then
+        local premBanner = Create("Frame", {
+            Size = UDim2.new(0.94, 0, 0.22, 0),
+            Position = UDim2.new(0.03, 0, 0.74, 0),
+            BackgroundColor3 = Color3.fromRGB(24, 20, 42),
+            BorderSizePixel = 0,
+            ZIndex = zIdx + 3
+        }, holder)
+        AddCorner(premBanner, 4)
+        local bStroke = AddStroke(premBanner, Color3.fromRGB(180, 110, 255), 1.2)
+        AddGradient(bStroke, Color3.fromRGB(190, 85, 255), Color3.fromRGB(75, 185, 255), 0)
+
+        local pLbl = Create("TextLabel", {
+            Size = UDim2.new(1, -4, 1, 0),
+            Position = UDim2.new(0, 2, 0, 0),
+            BackgroundTransparency = 1,
+            Text = Config.AdminUnlocked and "ADMIN" or "PREMIUM",
+            TextColor3 = Color3.new(1, 1, 1),
+            Font = Enum.Font.GothamBlack,
+            TextScaled = true,
+            ZIndex = zIdx + 4
+        }, premBanner)
+        AddGradient(pLbl, Color3.fromRGB(235, 210, 255), Color3.fromRGB(150, 225, 255), 0)
+    end
+end
+
+local function BuildBrandEmblem(parent, sizePx, zIdx)
+    local baseZ = zIdx or 1
+    local holder = Create("Frame", {
+        Size = UDim2.new(0, sizePx, 0, sizePx),
+        BackgroundColor3 = Color3.fromRGB(16, 15, 22),
+        BorderSizePixel = 0,
+        ZIndex = baseZ
+    }, parent)
+    AddCorner(holder, math.floor(sizePx * 0.22))
+    local st = AddStroke(holder, Theme.Accent, 1.4)
+    AddGradient(st, Theme.Accent, Theme.AccentBlue, 35)
+
+    PopulateBrandLogo(holder, sizePx, baseZ)
+    table.insert(BrandLogoRegistry, { Holder = holder, SizePx = sizePx, ZIdx = baseZ })
+    return holder
+end
+
+RefreshAllBrandLogos = function()
+    for _, item in ipairs(BrandLogoRegistry) do
+        if item.Holder and item.Holder.Parent then
+            PopulateBrandLogo(item.Holder, item.SizePx, item.ZIdx)
+        end
+    end
+end
+
+local function BuildDiscordBadge(parent, sizePx, zIdx)
+    local box = Create("Frame", {
+        Size = UDim2.new(0, sizePx, 0, sizePx),
+        BackgroundColor3 = Theme.DiscordBlurple,
+        BorderSizePixel = 0,
+        ZIndex = zIdx or 1
+    }, parent)
+    AddCorner(box, math.floor(sizePx * 0.26))
+
+    local visor = Create("Frame", {
+        Size = UDim2.new(0.68, 0, 0.48, 0),
+        Position = UDim2.new(0.16, 0, 0.26, 0),
+        BackgroundColor3 = Color3.new(1, 1, 1),
+        BorderSizePixel = 0,
+        ZIndex = (zIdx or 1) + 1
+    }, box)
+    AddCorner(visor, math.floor(sizePx * 0.16))
+
+    local leftEye = Create("Frame", {
+        Size = UDim2.new(0.20, 0, 0.34, 0),
+        Position = UDim2.new(0.22, 0, 0.33, 0),
+        BackgroundColor3 = Theme.DiscordBlurple,
+        BorderSizePixel = 0,
+        ZIndex = (zIdx or 1) + 2
+    }, visor)
+    AddCorner(leftEye, 99)
+
+    local rightEye = Create("Frame", {
+        Size = UDim2.new(0.20, 0, 0.34, 0),
+        Position = UDim2.new(0.58, 0, 0.33, 0),
+        BackgroundColor3 = Theme.DiscordBlurple,
+        BorderSizePixel = 0,
+        ZIndex = (zIdx or 1) + 2
+    }, visor)
+    AddCorner(rightEye, 99)
+
+    return box
+end
+
+pcall(function()
+    local pGui = LocalPlayer:FindFirstChildOfClass("PlayerGui")
+    if pGui and pGui:FindFirstChild("MARCYEZ_Gui") then pGui.MARCYEZ_Gui:Destroy() end
+    if CoreGui:FindFirstChild("MARCYEZ_Gui") then CoreGui.MARCYEZ_Gui:Destroy() end
+    if CoreGui:FindFirstChild("MARCYEZ_TurboBadge") then CoreGui.MARCYEZ_TurboBadge:Destroy() end
+    if Lighting:FindFirstChild("MARCYEZ_Blur") then Lighting.MARCYEZ_Blur:Destroy() end
+end)
+
+local ScreenGui = Create("ScreenGui", {
+    Name = "MARCYEZ_Gui",
+    ResetOnSpawn = false,
+    ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+    IgnoreGuiInset = true,
+    DisplayOrder = 100
+})
+
+local BlurObj = Create("BlurEffect", {
+    Name = "MARCYEZ_Blur",
+    Size = 0,
+    Enabled = false
+}, Lighting)
+
+local function MountGui(gui)
+    if not gui then return false end
+    if type(gethui) == "function" then
+        local ok, hui = pcall(gethui)
+        if ok and typeof(hui) == "Instance" then
+            local parented = pcall(function() gui.Parent = hui end)
+            if parented and gui.Parent == hui then return true end
+        end
+    end
+    local coreOk = pcall(function() gui.Parent = CoreGui end)
+    if coreOk and gui.Parent == CoreGui then return true end
+    local pGui = LocalPlayer:FindFirstChildOfClass("PlayerGui") or LocalPlayer:WaitForChild("PlayerGui", 5)
+    if pGui then
+        pcall(function() gui.Parent = pGui end)
+        return true
+    end
+    return false
+end
+
+MountGui(ScreenGui)
+
+-- // Admin Action Notification Banner // --
+local AdminToastFrame = Create("Frame", {
+    Name = "MarcyezAdminToast",
+    Size = UDim2.new(0, 390, 0, 64),
+    Position = UDim2.new(0.5, -195, 0, -80),
+    BackgroundColor3 = Color3.fromRGB(24, 21, 34),
+    BorderSizePixel = 0,
+    Visible = false,
+    ZIndex = 95
+}, ScreenGui)
+AddCorner(AdminToastFrame, 10)
+local toastStroke = AddStroke(AdminToastFrame, Theme.Error, 1.5)
+AddGradient(toastStroke, Theme.Error, Theme.Accent, 20)
+
+local AdminToastTitle = Create("TextLabel", {
+    Size = UDim2.new(1, -24, 0, 22),
+    Position = UDim2.new(0, 12, 0, 8),
+    BackgroundTransparency = 1,
+    Text = Emoji.Shield .. " ADMIN ACTION",
+    TextColor3 = Color3.new(1, 1, 1),
+    Font = Enum.Font.GothamBlack,
+    TextSize = 13,
+    TextXAlignment = Enum.TextXAlignment.Left,
+    ZIndex = 96
+}, AdminToastFrame)
+
+local AdminToastBody = Create("TextLabel", {
+    Size = UDim2.new(1, -24, 0, 22),
+    Position = UDim2.new(0, 12, 0, 32),
+    BackgroundTransparency = 1,
+    Text = "",
+    TextColor3 = Theme.TextSecondary,
+    Font = Enum.Font.GothamMedium,
+    TextSize = 11,
+    TextXAlignment = Enum.TextXAlignment.Left,
+    ZIndex = 96
+}, AdminToastFrame)
+
+local ToastToken = 0
+ShowAdminToast = function(titleTxt, bodyTxt)
+    ToastToken = ToastToken + 1
+    local myToken = ToastToken
+    AdminToastTitle.Text = titleTxt
+    AdminToastBody.Text = bodyTxt
+    AdminToastFrame.Visible = true
+    Tween(AdminToastFrame, { Position = UDim2.new(0.5, -195, 0, 22) }, 0.22)
+    task.delay(2.8, function()
+        if myToken == ToastToken and AdminToastFrame then
+            Tween(AdminToastFrame, { Position = UDim2.new(0.5, -195, 0, -80) }, 0.22)
+            task.delay(0.25, function()
+                if myToken == ToastToken and AdminToastFrame then
+                    AdminToastFrame.Visible = false
+                end
+            end)
+        end
+    end)
+end
+
+local DiscordWatermark = Create("Frame", {
+    Name = "MarcyezDiscordWatermark",
+    Size = UDim2.new(0, 260, 0, 44),
+    Position = UDim2.new(1, -276, 1, -60),
+    BackgroundColor3 = Theme.SidebarBg,
+    BorderSizePixel = 0,
+    Visible = false,
+    ZIndex = 70
+}, ScreenGui)
+AddCorner(DiscordWatermark, 10)
+local dwStroke = AddStroke(DiscordWatermark, Theme.DiscordBlurple, 1.4)
+AddGradient(dwStroke, Theme.DiscordBlurple, Theme.Accent, 25)
+
+local dwLogo = BuildDiscordBadge(DiscordWatermark, 30, 71)
+dwLogo.Position = UDim2.new(0, 7, 0.5, -15)
+
+Create("TextLabel", {
+    Size = UDim2.new(1, -50, 0, 15),
+    Position = UDim2.new(0, 44, 0, 5),
+    BackgroundTransparency = 1,
+    Text = "MARCYEZ DISCORD",
+    TextColor3 = Color3.new(1, 1, 1),
+    Font = Enum.Font.GothamBlack,
+    TextSize = 10,
+    TextXAlignment = Enum.TextXAlignment.Left,
+    ZIndex = 71
+}, DiscordWatermark)
+
+local dwLinkLbl = Create("TextLabel", {
+    Size = UDim2.new(1, -50, 0, 15),
+    Position = UDim2.new(0, 44, 0, 21),
+    BackgroundTransparency = 1,
+    Text = DISCORD_SHORT,
+    TextColor3 = Theme.AccentBlue,
+    Font = Enum.Font.GothamBold,
+    TextSize = 11,
+    TextXAlignment = Enum.TextXAlignment.Left,
+    ZIndex = 71
+}, DiscordWatermark)
+
+local dwClickBtn = Create("TextButton", {
+    Size = UDim2.new(1, 0, 1, 0),
+    BackgroundTransparency = 1,
+    Text = "",
+    ZIndex = 72
+}, DiscordWatermark)
+
+dwClickBtn.MouseButton1Click:Connect(function()
+    PlayUiSound(1.15)
+    if type(setclipboard) == "function" then
+        pcall(setclipboard, DISCORD_INVITE)
+        dwLinkLbl.Text = "Copied! " .. DISCORD_SHORT
+        dwLinkLbl.TextColor3 = Theme.Success
+        task.delay(1.4, function()
+            if dwLinkLbl then
+                dwLinkLbl.Text = DISCORD_SHORT
+                dwLinkLbl.TextColor3 = Theme.AccentBlue
+            end
+        end)
+    end
+end)
+
+local CustomCursorFrame = Create("Frame", {
+    Name = "MarcyezCustomCursor",
+    Size = UDim2.new(0, 18, 0, 18),
+    BackgroundColor3 = Theme.Accent,
+    BorderSizePixel = 0,
+    Visible = false,
+    ZIndex = 120
+}, ScreenGui)
+AddCorner(CustomCursorFrame, 9)
+AddStroke(CustomCursorFrame, Color3.new(1, 1, 1), 1.5)
+
+local FullscreenLoader = Create("Frame", {
+    Name = "MarcyezFullscreenLoader",
+    Size = UDim2.new(1, 0, 1, 0),
+    Position = UDim2.new(0, 0, 0, 0),
+    BackgroundColor3 = Color3.fromRGB(12, 11, 20),
+    BorderSizePixel = 0,
+    ZIndex = 80
+}, ScreenGui)
+
+local LightningFlash = Create("Frame", {
+    Name = "LightningFlash",
+    Size = UDim2.new(1, 0, 1, 0),
+    Position = UDim2.new(0, 0, 0, 0),
+    BackgroundColor3 = Color3.fromRGB(190, 220, 255),
+    BackgroundTransparency = 1,
+    BorderSizePixel = 0,
+    ZIndex = 81
+}, FullscreenLoader)
+
+local SnowLayer = Create("Frame", {
+    Name = "SnowLayer",
+    Size = UDim2.new(1, 0, 1, 0),
+    Position = UDim2.new(0, 0, 0, 0),
+    BackgroundTransparency = 1,
+    ClipsDescendants = true,
+    ZIndex = 82
+}, FullscreenLoader)
+
+local Snowflakes = {}
+for i = 1, 45 do
+    local sz = math.random(3, 6)
+    local flake = Create("Frame", {
+        Size = UDim2.new(0, sz, 0, sz),
+        Position = UDim2.new(math.random(), 0, math.random(), 0),
+        BackgroundColor3 = Color3.fromRGB(235, 242, 255),
+        BackgroundTransparency = math.random(10, 45) / 100,
+        BorderSizePixel = 0,
+        ZIndex = 82
+    }, SnowLayer)
+    AddCorner(flake, math.ceil(sz / 2))
+    table.insert(Snowflakes, {
+        Frame = flake,
+        X = math.random(),
+        Y = math.random(),
+        SpeedY = math.random(14, 34) / 100,
+        DriftX = math.random(-6, 6) / 100,
+        Phase = math.random() * math.pi * 2
+    })
+end
+
+local loaderCenter = Create("Frame", {
+    Size = UDim2.new(0, 540, 0, 300),
+    Position = UDim2.new(0.5, -270, 0.5, -150),
+    BackgroundColor3 = Theme.SidebarBg,
+    BorderSizePixel = 0,
+    ZIndex = 85
+}, FullscreenLoader)
+AddCorner(loaderCenter, 16)
+local fLoadStroke = AddStroke(loaderCenter, Theme.Accent, 1.8)
+AddGradient(fLoadStroke, Theme.Accent, Theme.AccentBlue, 30)
+
+local loaderEmblem = BuildBrandEmblem(loaderCenter, 78, 86)
+loaderEmblem.Position = UDim2.new(0.5, -39, 0, 20)
+
+local loadTitle = Create("TextLabel", {
+    Size = UDim2.new(1, -32, 0, 32),
+    Position = UDim2.new(0, 16, 0, 108),
+    BackgroundTransparency = 1,
+    Text = "MARCYEZ MENU",
+    TextColor3 = Color3.new(1, 1, 1),
+    Font = Enum.Font.GothamBlack,
+    TextSize = 24,
+    ZIndex = 86
+}, loaderCenter)
+AddGradient(loadTitle, Color3.fromRGB(245, 190, 255), Color3.fromRGB(165, 220, 255), 0)
+
+local loadStatus = Create("TextLabel", {
+    Size = UDim2.new(1, -40, 0, 20),
+    Position = UDim2.new(0, 20, 0, 146),
+    BackgroundTransparency = 1,
+    Text = "Storm & snow boot sequence...",
+    TextColor3 = Theme.TextSecondary,
+    Font = Enum.Font.GothamMedium,
+    TextSize = 12,
+    ZIndex = 86
+}, loaderCenter)
+
+local loadTrack = Create("Frame", {
+    Size = UDim2.new(1, -72, 0, 10),
+    Position = UDim2.new(0, 36, 0, 184),
+    BackgroundColor3 = Theme.CardBg,
+    BorderSizePixel = 0,
+    ZIndex = 86
+}, loaderCenter)
+AddCorner(loadTrack, 5)
+
+local loadFill = Create("Frame", {
+    Size = UDim2.new(0.02, 0, 1, 0),
+    BackgroundColor3 = Color3.new(1, 1, 1),
+    BorderSizePixel = 0,
+    ZIndex = 87
+}, loadTrack)
+AddCorner(loadFill, 5)
+AddGradient(loadFill, Theme.Accent, Theme.AccentBlue, 0)
+
+local loadPct = Create("TextLabel", {
+    Size = UDim2.new(1, -40, 0, 20),
+    Position = UDim2.new(0, 20, 0, 206),
+    BackgroundTransparency = 1,
+    Text = "0% • 5.0s",
+    TextColor3 = Theme.TextMuted,
+    Font = Enum.Font.GothamBold,
+    TextSize = 12,
+    ZIndex = 86
+}, loaderCenter)
+
+Create("TextLabel", {
+    Size = UDim2.new(1, -40, 0, 18),
+    Position = UDim2.new(0, 20, 1, -30),
+    BackgroundTransparency = 1,
+    Text = "Account profile check (" .. tostring(LocalPlayer.UserId) .. ") • Discord: " .. DISCORD_SHORT,
+    TextColor3 = Theme.TextMuted,
+    Font = Enum.Font.Gotham,
+    TextSize = 10,
+    ZIndex = 86
+}, loaderCenter)
+
+local function CaptureBaselineStats(char)
+    if not char then return end
+    local hum = char:WaitForChild("Humanoid", 5)
+    if hum then
+        if not Config.SpeedEnabled then Config.DefaultWalkSpeed = hum.WalkSpeed end
+        if not Config.JumpPowerEnabled then Config.DefaultJumpPower = hum.JumpPower end
+    end
+end
+
+if LocalPlayer.Character then task.spawn(CaptureBaselineStats, LocalPlayer.Character) end
+AddConnection(LocalPlayer.CharacterAdded:Connect(function(char)
+    task.spawn(CaptureBaselineStats, char)
+end))
+
+ApplyMorphPreset = function(presetName)
+    if not Config.Authenticated then return end
+    Config.ActiveMorph = presetName
+    TrackRecent("Morph: " .. presetName)
+    local char = LocalPlayer.Character
+    if not char then return end
+    local hum = char:FindFirstChildOfClass("Humanoid")
+
+    local function SetScaleValue(propName, val)
+        if not hum then return end
+        local nv = hum:FindFirstChild(propName)
+        if nv and nv:IsA("NumberValue") then nv.Value = val end
+    end
+
+    if presetName == "None" then
+        Config.MorphScale = 1.0
+        SetScaleValue("BodyHeightScale", 1)
+        SetScaleValue("BodyWidthScale", 1)
+        SetScaleValue("BodyDepthScale", 1)
+        SetScaleValue("HeadScale", 1)
+        for _, p in ipairs(char:GetDescendants()) do
+            if p:IsA("BasePart") and p.Name ~= "HumanoidRootPart" then
+                p.Material = Enum.Material.SmoothPlastic
+            end
+        end
+    elseif presetName == "Titan" then
+        Config.MorphScale = 1.65
+        SetScaleValue("BodyHeightScale", 1.7)
+        SetScaleValue("BodyWidthScale", 1.6)
+        SetScaleValue("BodyDepthScale", 1.6)
+        SetScaleValue("HeadScale", 1.45)
+    elseif presetName == "Mini" then
+        Config.MorphScale = 0.55
+        SetScaleValue("BodyHeightScale", 0.55)
+        SetScaleValue("BodyWidthScale", 0.6)
+        SetScaleValue("BodyDepthScale", 0.6)
+        SetScaleValue("HeadScale", 0.75)
+    elseif presetName == "Ghost" then
+        for _, p in ipairs(char:GetDescendants()) do
+            if p:IsA("BasePart") and p.Name ~= "HumanoidRootPart" then
+                p.Material = Enum.Material.ForceField
+            end
+        end
+    elseif presetName == "Neon" then
+        for _, p in ipairs(char:GetDescendants()) do
+            if p:IsA("BasePart") and p.Name ~= "HumanoidRootPart" then
+                p.Material = Enum.Material.Neon
+            end
+        end
+    end
+end
+
+local OriginalSky = Lighting:FindFirstChildOfClass("Sky")
+local MarcySky = Create("Sky", { Name = "MARCYEZ_Sky" })
+local MarcyCC = Create("ColorCorrectionEffect", { Name = "MARCYEZ_CC", Enabled = false }, Lighting)
+
+local SkyPresets = {
+    Galaxy = {
+        SkyboxBk = "rbxassetid://159454299", SkyboxDn = "rbxassetid://159454296",
+        SkyboxFt = "rbxassetid://159454303", SkyboxLf = "rbxassetid://159454293",
+        SkyboxRt = "rbxassetid://159454300", SkyboxUp = "rbxassetid://159454288",
+        ClockTime = 0, Tint = Color3.fromRGB(220, 195, 255), Saturation = 0.25
+    },
+    Sunset = {
+        SkyboxBk = "rbxassetid://600830446", SkyboxDn = "rbxassetid://600831635",
+        SkyboxFt = "rbxassetid://600832720", SkyboxLf = "rbxassetid://600886090",
+        SkyboxRt = "rbxassetid://600833862", SkyboxUp = "rbxassetid://600835177",
+        ClockTime = 17.5, Tint = Color3.fromRGB(255, 195, 165), Saturation = 0.2
+    },
+    Midnight = {
+        SkyboxBk = "rbxassetid://12064107", SkyboxDn = "rbxassetid://12064152",
+        SkyboxFt = "rbxassetid://12064121", SkyboxLf = "rbxassetid://12063984",
+        SkyboxRt = "rbxassetid://12064115", SkyboxUp = "rbxassetid://12064131",
+        ClockTime = 1.5, Tint = Color3.fromRGB(165, 195, 255), Saturation = -0.1
+    },
+    Crimson = {
+        SkyboxBk = "rbxassetid://149940932", SkyboxDn = "rbxassetid://149940949",
+        SkyboxFt = "rbxassetid://149940939", SkyboxLf = "rbxassetid://149940944",
+        SkyboxRt = "rbxassetid://149940954", SkyboxUp = "rbxassetid://149940961",
+        ClockTime = 6.5, Tint = Color3.fromRGB(255, 155, 175), Saturation = 0.3
+    }
+}
+
+ApplySkyPreset = function()
+    if not Config.Authenticated or Config.SkyPreset == "Default" then
+        pcall(function() MarcySky.Parent = nil end)
+        if OriginalSky then pcall(function() OriginalSky.Parent = Lighting end) end
+        pcall(function()
+            MarcyCC.Enabled = false
+            if Config.Authenticated then Lighting.ClockTime = Config.ClockTime end
+        end)
+        return
+    end
+    local preset = SkyPresets[Config.SkyPreset]
+    if preset then
+        if OriginalSky then pcall(function() OriginalSky.Parent = nil end) end
+        for prop, val in pairs(preset) do
+            if string.sub(prop, 1, 6) == "Skybox" then
+                pcall(function() MarcySky[prop] = val end)
+            end
+        end
+        pcall(function()
+            MarcySky.Parent = Lighting
+            Lighting.ClockTime = Config.ClockTime
+            MarcyCC.Enabled = true
+            MarcyCC.TintColor = preset.Tint
+            MarcyCC.Saturation = preset.Saturation
+        end)
+    end
+end
+
+local SpectateTargets = {}
+local FreeCamPos = Vector3.new(0, 0, 0)
+local FreeCamSmoothPos = Vector3.new(0, 0, 0)
+local FreeCamVelocity = Vector3.new(0, 0, 0)
+local FreeCamTargetYaw = 0
+local FreeCamTargetPitch = 0
+local FreeCamSmoothYaw = 0
+local FreeCamSmoothPitch = 0
+local FreeCamRightDrag = false
+
+local function GetValidPlayers()
+    local list = {}
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr ~= LocalPlayer and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
+            table.insert(list, plr)
+        end
+    end
+    return list
+end
+
+SetSpectateState = function(enabled, stepDir)
+    if not Config.Authenticated then return end
+    Config.SpectateEnabled = enabled
+    if enabled then
+        Config.FreeCamEnabled = false
+        SpectateTargets = GetValidPlayers()
+        if #SpectateTargets > 0 then
+            Config.SpectateIndex = ((Config.SpectateIndex - 1 + (stepDir or 0)) % #SpectateTargets) + 1
+            local targetPlr = SpectateTargets[Config.SpectateIndex]
+            local hum = targetPlr.Character and targetPlr.Character:FindFirstChildOfClass("Humanoid")
+            if hum then
+                Camera.CameraType = Enum.CameraType.Custom
+                Camera.CameraSubject = hum
+            end
+        end
+    else
+        Camera.CameraType = Enum.CameraType.Custom
+        local myHum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+        if myHum then Camera.CameraSubject = myHum end
+    end
+end
+
+local FreeCamBar = Create("Frame", {
+    Name = "MarcyFreeCamBar",
+    Size = UDim2.new(0, 420, 0, 46),
+    Position = UDim2.new(0.5, -210, 0.88, -23),
+    BackgroundColor3 = Theme.SidebarBg,
+    BorderSizePixel = 0,
+    Visible = false,
+    ZIndex = 50
+}, ScreenGui)
+AddCorner(FreeCamBar, 10)
+AddStroke(FreeCamBar, Theme.Accent, 1.4)
+
+do
+    local dragging, dragInput, dragStart, startPos
+    FreeCamBar.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then
+            dragging = true
+            dragStart = input.Position
+            startPos = FreeCamBar.Position
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then dragging = false end
+            end)
+        end
+    end)
+    FreeCamBar.InputChanged:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseMovement then dragInput = input end
+    end)
+    AddConnection(UserInputService.InputChanged:Connect(function(input)
+        if input == dragInput and dragging then
+            local delta = input.Position - dragStart
+            FreeCamBar.Position = UDim2.new(
+                startPos.X.Scale, startPos.X.Offset + delta.X,
+                startPos.Y.Scale, startPos.Y.Offset + delta.Y
+            )
+        end
+    end))
+end
+
+Create("TextLabel", {
+    Size = UDim2.new(0, 134, 1, 0), Position = UDim2.new(0, 12, 0, 0),
+    BackgroundTransparency = 1, Text = Emoji.Spark .. " SMOOTH FREECAM", TextColor3 = Theme.Accent,
+    Font = Enum.Font.GothamBold, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 51
+}, FreeCamBar)
+
+local SetSpawnBtn = Create("TextButton", {
+    Size = UDim2.new(0, 110, 0, 30), Position = UDim2.new(0, 148, 0.5, -15),
+    BackgroundColor3 = Theme.CardBg, Text = "Set Spawn", TextColor3 = Theme.TextPrimary,
+    Font = Enum.Font.GothamSemibold, TextSize = 11, AutoButtonColor = false, ZIndex = 51
+}, FreeCamBar)
+AddCorner(SetSpawnBtn, 6)
+AddStroke(SetSpawnBtn, Theme.Border, 1)
+
+local TpSpawnBtn = Create("TextButton", {
+    Size = UDim2.new(0, 118, 0, 30), Position = UDim2.new(0, 264, 0.5, -15),
+    BackgroundColor3 = Theme.Accent, Text = "TP to Spawn", TextColor3 = Color3.new(1, 1, 1),
+    Font = Enum.Font.GothamBold, TextSize = 11, AutoButtonColor = false, ZIndex = 51
+}, FreeCamBar)
+AddCorner(TpSpawnBtn, 6)
+
+local CloseFreeCamBtn = Create("TextButton", {
+    Size = UDim2.new(0, 24, 0, 24), Position = UDim2.new(1, -30, 0.5, -12),
+    BackgroundColor3 = Theme.CardBg, Text = Emoji.Close, TextColor3 = Theme.TextSecondary,
+    Font = Enum.Font.GothamBold, TextSize = 11, AutoButtonColor = false, ZIndex = 51
+}, FreeCamBar)
+AddCorner(CloseFreeCamBtn, 6)
+
+SetFreeCamState = function(enabled)
+    if not Config.Authenticated and enabled then return end
+    Config.FreeCamEnabled = enabled
+    FreeCamBar.Visible = enabled
+    if enabled then
+        Config.SpectateEnabled = false
+        FreeCamPos = Camera.CFrame.Position
+        FreeCamSmoothPos = FreeCamPos
+        FreeCamVelocity = Vector3.new(0, 0, 0)
+        local _, y, x = Camera.CFrame:ToEulerAnglesYXZ()
+        FreeCamTargetYaw = y
+        FreeCamTargetPitch = x
+        FreeCamSmoothYaw = y
+        FreeCamSmoothPitch = x
+        Camera.CameraType = Enum.CameraType.Scriptable
+    else
+        FreeCamRightDrag = false
+        FreeCamVelocity = Vector3.new(0, 0, 0)
+        Camera.CameraType = Enum.CameraType.Custom
+        local myHum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+        if myHum then Camera.CameraSubject = myHum end
+    end
+end
+
+SetSpawnBtn.MouseButton1Click:Connect(function()
+    if Config.FreeCamEnabled then
+        Config.SavedSpawnCFrame = CFrame.new(FreeCamSmoothPos) * CFrame.fromEulerAnglesYXZ(FreeCamSmoothPitch, FreeCamSmoothYaw, 0)
+    else
+        local root = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+        if root then Config.SavedSpawnCFrame = root.CFrame end
+    end
+    SetSpawnBtn.Text = "Saved " .. Emoji.Check
+    task.delay(1, function() if SetSpawnBtn then SetSpawnBtn.Text = "Set Spawn" end end)
+end)
+
+TpSpawnBtn.MouseButton1Click:Connect(function()
+    if not Config.SavedSpawnCFrame then
+        TpSpawnBtn.Text = "No Spawn!"
+        task.delay(1, function() if TpSpawnBtn then TpSpawnBtn.Text = "TP to Spawn" end end)
+        return
+    end
+    local root = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+    if root then
+        root.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
+        root.CFrame = Config.SavedSpawnCFrame + Vector3.new(0, 2, 0)
+    end
+    if Config.FreeCamEnabled then
+        local dest = Config.SavedSpawnCFrame.Position + Vector3.new(0, 2, 0)
+        FreeCamPos = dest
+        FreeCamSmoothPos = dest
+        FreeCamVelocity = Vector3.new(0, 0, 0)
+        Camera.CFrame = CFrame.new(dest) * CFrame.fromEulerAnglesYXZ(FreeCamSmoothPitch, FreeCamSmoothYaw, 0)
+    end
+end)
+
+CloseFreeCamBtn.MouseButton1Click:Connect(function()
+    SetFreeCamState(false)
+    RefreshActiveList()
+    RenderCurrentPage()
+end)
+
+local function FindVehicleCandidates()
+    local names = {}
+    local seen = {}
+    local searchRoots = {
+        Workspace:FindFirstChild("Vehicles"),
+        Workspace:FindFirstChild("Cars"),
+        Workspace:FindFirstChild("SpawnedVehicles"),
+        ReplicatedStorage:FindFirstChild("Vehicles"),
+        ReplicatedStorage:FindFirstChild("Cars")
+    }
+    for _, folder in ipairs(searchRoots) do
+        if folder then
+            for _, inst in ipairs(folder:GetChildren()) do
+                if (inst:IsA("Model") or inst:IsA("BasePart")) and not seen[inst.Name] then
+                    seen[inst.Name] = true
+                    table.insert(names, inst.Name)
+                end
+            end
+        end
+    end
+    for _, inst in ipairs(Workspace:GetChildren()) do
+        if inst:IsA("Model") and not Players:GetPlayerFromCharacter(inst) then
+            local hasSeat = inst:FindFirstChildWhichIsA("VehicleSeat", true) ~= nil
+            local lower = string.lower(inst.Name)
+            if (hasSeat or string.find(lower, "car") or string.find(lower, "vehicle")) and not seen[inst.Name] then
+                seen[inst.Name] = true
+                table.insert(names, inst.Name)
+            end
+        end
+    end
+    return names
+end
+
+local function LocateVehicleTemplate(targetName)
+    local folders = {
+        Workspace:FindFirstChild("Vehicles"),
+        Workspace:FindFirstChild("Cars"),
+        Workspace:FindFirstChild("SpawnedVehicles"),
+        ReplicatedStorage:FindFirstChild("Vehicles"),
+        ReplicatedStorage:FindFirstChild("Cars")
+    }
+    if targetName and targetName ~= "Auto Detect" then
+        for _, folder in ipairs(folders) do
+            if folder and folder:FindFirstChild(targetName) then return folder[targetName] end
+        end
+        if Workspace:FindFirstChild(targetName) then return Workspace[targetName] end
+    end
+    for _, folder in ipairs(folders) do
+        if folder then
+            for _, child in ipairs(folder:GetChildren()) do
+                if child:IsA("Model") or child:IsA("BasePart") then return child end
+            end
+        end
+    end
+    for _, inst in ipairs(Workspace:GetChildren()) do
+        if inst:IsA("Model") and not Players:GetPlayerFromCharacter(inst) then
+            if inst:FindFirstChildWhichIsA("VehicleSeat", true) then return inst end
+        end
+    end
+    return nil
+end
+
+local function SpawnVehicleNearPlayer(sitAfter)
+    if not Config.Authenticated then return false, "Locked" end
+    local root = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+    if not root then return false, "No character" end
+    local template = LocateVehicleTemplate(Config.SelectedVehicleName)
+    if not template then return false, "No car found" end
+    local okClone, clone = pcall(function() return template:Clone() end)
+    if not okClone or not clone then
+        PushError("Vehicle clone failed")
+        return false, "Clone failed"
+    end
+
+    local forward = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
+    if forward.Magnitude < 0.01 then forward = Vector3.new(0, 0, -1) else forward = forward.Unit end
+    local spawnPos = root.Position + (forward * Config.CarSpawnDistance) + Vector3.new(0, 3, 0)
+    local spawnCF = CFrame.lookAt(spawnPos, spawnPos + forward)
+
+    for _, d in ipairs(clone:GetDescendants()) do
+        if d:IsA("BasePart") then d.Anchored = false end
+    end
+
+    if clone:IsA("Model") then
+        clone:PivotTo(spawnCF)
+        clone.Parent = Workspace
+    elseif clone:IsA("BasePart") then
+        clone.CFrame = spawnCF
+        clone.Parent = Workspace
+    end
+
+    Config.LastSpawnedCar = clone
+    TrackRecent("Spawned: " .. clone.Name)
+
+    if sitAfter then
+        local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+        local vSeat = clone:FindFirstChildWhichIsA("VehicleSeat", true) or clone:FindFirstChildWhichIsA("Seat", true)
+        if hum and vSeat then pcall(function() vSeat:Sit(hum) end) end
+    end
+    return true, "Spawned: " .. clone.Name
+end
+
+-- // TURBO ADMIN SYSTEM // --
+local function GetAdminTargetPlayer()
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr.Name == Config.SelectedAdminTargetName then return plr end
+    end
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr ~= LocalPlayer then
+            Config.SelectedAdminTargetName = plr.Name
+            return plr
+        end
+    end
+    Config.SelectedAdminTargetName = LocalPlayer.Name
+    return LocalPlayer
+end
+
+local function CycleAdminTargetPlayer()
+    local list = Players:GetPlayers()
+    if #list == 0 then return LocalPlayer end
+    local curIdx = 1
+    for i, p in ipairs(list) do
+        if p.Name == Config.SelectedAdminTargetName then
+            curIdx = i
+            break
+        end
+    end
+    local nextPlr = list[(curIdx % #list) + 1]
+    Config.SelectedAdminTargetName = nextPlr.Name
+    return nextPlr
+end
+
+local function TryFireAdminRemotes(cmdName, targetPlr, extraArg)
+    local firedCount = 0
+    local keywords = { "admin", "cmd", "command", "kick", "ban", "mod", "panel", "hd", "kohls", "adonis" }
+    for _, inst in ipairs(ReplicatedStorage:GetDescendants()) do
+        if inst:IsA("RemoteEvent") then
+            local lname = string.lower(inst.Name)
+            for _, kw in ipairs(keywords) do
+                if string.find(lname, kw, 1, true) then
+                    pcall(function()
+                        inst:FireServer(cmdName, targetPlr, extraArg)
+                        inst:FireServer(":" .. string.lower(cmdName) .. " " .. targetPlr.Name)
+                    end)
+                    firedCount = firedCount + 1
+                    break
+                end
+            end
+        end
+    end
+    return firedCount
+end
+
+local function ApplyClientIsolateToPlayer(plr, hide)
+    if not plr or plr == LocalPlayer or not plr.Character then return end
+    for _, d in ipairs(plr.Character:GetDescendants()) do
+        if d:IsA("BasePart") or d:IsA("Decal") then
+            pcall(function() d.LocalTransparencyModifier = hide and 1 or 0 end)
+        end
+    end
+end
+
+local function ExecuteAdminAction(actionType)
+    if not Config.AdminUnlocked then return false, "Admin Locked" end
+    local target = GetAdminTargetPlayer()
+    if not target then return false, "No Target" end
+    TrackRecent("Admin [" .. actionType .. "]: " .. target.Name)
+
+    if actionType == "Kick" then
+        if target == LocalPlayer then
+            LocalPlayer:Kick(Config.AdminKickReason)
+            return true, "Self Kicked"
+        end
+        local remotes = TryFireAdminRemotes("Kick", target, Config.AdminKickReason)
+        ApplyClientIsolateToPlayer(target, true)
+        ShowAdminToast(
+            Emoji.Shield .. " KICK EXECUTED // " .. target.Name,
+            remotes > 0 and ("Sent via " .. remotes .. " Admin Remote(s) + Client Hidden") or "Client-Kicked (Hidden locally • No server admin remote)"
+        )
+        return true, remotes > 0 and ("Remote (" .. remotes .. ")") or "Client Kicked"
+
+    elseif actionType == "Ban" then
+        if target == LocalPlayer then
+            LocalPlayer:Kick(Config.AdminBanReason)
+            return true, "Self Banned"
+        end
+        ClientBannedUsers[target.UserId] = target.Name
+        local remotes = TryFireAdminRemotes("Ban", target, Config.AdminBanReason)
+        ApplyClientIsolateToPlayer(target, true)
+        ShowAdminToast(
+            Emoji.Shield .. " BAN EXECUTED // " .. target.Name,
+            remotes > 0 and ("Banned via " .. remotes .. " Remote(s) + Client Blacklist") or "Added to Client Ban List & Removed locally"
+        )
+        return true, "Banned"
+
+    elseif actionType == "UnbanAll" then
+        for uid, _ in pairs(ClientBannedUsers) do
+            ClientBannedUsers[uid] = nil
+        end
+        for _, plr in ipairs(Players:GetPlayers()) do
+            ApplyClientIsolateToPlayer(plr, false)
+        end
+        ShowAdminToast(Emoji.Check .. " CLIENT BANS CLEARED", "All locally banned players restored.")
+        return true, "Cleared"
+
+    elseif actionType == "Bring" then
+        if target == LocalPlayer then return false, "Is You" end
+        local myRoot = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+        local tRoot = target.Character and target.Character:FindFirstChild("HumanoidRootPart")
+        if myRoot and tRoot then
+            TryFireAdminRemotes("Bring", target)
+            tRoot.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
+            tRoot.CFrame = myRoot.CFrame * CFrame.new(0, 0, -4.5)
+            ShowAdminToast(Emoji.Spark .. " BROUGHT // " .. target.Name, "Pulled in front of you (use Loop Bring to lock).")
+            return true, "Brought"
+        end
+        return false, "No Root"
+
+    elseif actionType == "BringAll" then
+        local myRoot = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+        if not myRoot then return false, "No Root" end
+        local count = 0
+        for _, plr in ipairs(Players:GetPlayers()) do
+            if plr ~= LocalPlayer and plr.Character then
+                local r = plr.Character:FindFirstChild("HumanoidRootPart")
+                if r then
+                    count = count + 1
+                    r.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
+                    r.CFrame = myRoot.CFrame * CFrame.new((count % 5 - 2) * 3, 0, -5 - math.floor(count / 5) * 3)
+                end
+            end
+        end
+        ShowAdminToast(Emoji.Spark .. " BRING ALL", "Brought " .. tostring(count) .. " players in front of you.")
+        return true, "All (" .. tostring(count) .. ")"
+
+    elseif actionType == "Goto" then
+        local myRoot = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+        local tRoot = target.Character and target.Character:FindFirstChild("HumanoidRootPart")
+        if myRoot and tRoot then
+            myRoot.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
+            myRoot.CFrame = tRoot.CFrame * CFrame.new(0, 0, 3.5)
+            return true, "Teleported"
+        end
+        return false, "No Root"
+
+    elseif actionType == "Freeze" then
+        local tRoot = target.Character and target.Character:FindFirstChild("HumanoidRootPart")
+        if tRoot then
+            TryFireAdminRemotes("Freeze", target)
+            local nextAnchor = not tRoot.Anchored
+            tRoot.Anchored = nextAnchor
+            return true, nextAnchor and "Frozen" or "Unfrozen"
+        end
+        return false, "No Root"
+
+    elseif actionType == "Heal" then
+        local hum = target.Character and target.Character:FindFirstChildOfClass("Humanoid")
+        if hum then
+            TryFireAdminRemotes("Heal", target)
+            hum.Health = hum.MaxHealth
+            return true, "Healed"
+        end
+        return false, "No Hum"
+
+    elseif actionType == "Kill" then
+        local hum = target.Character and target.Character:FindFirstChildOfClass("Humanoid")
+        if hum then
+            TryFireAdminRemotes("Kill", target)
+            hum.Health = 0
+            return true, "Killed"
+        end
+        return false, "No Hum"
+
+    elseif actionType == "Respawn" then
+        if target == LocalPlayer then
+            pcall(function() LocalPlayer:LoadCharacter() end)
+            return true, "Respawned"
+        end
+        TryFireAdminRemotes("Respawn", target)
+        local hum = target.Character and target.Character:FindFirstChildOfClass("Humanoid")
+        if hum then
+            hum.Health = 0
+            return true, "Reset Sent"
+        end
+        return false, "No Hum"
+    end
+    return false, "Unknown"
+end
+
+local MainFrame = Create("Frame", {
+    Name = "MarcyezMainFrame",
+    Size = UDim2.new(0, Config.MenuWidth, 0, Config.MenuHeight),
+    Position = UDim2.new(0.5, -math.floor(Config.MenuWidth / 2), 0.5, -math.floor(Config.MenuHeight / 2)),
+    BackgroundColor3 = Theme.MainBg,
+    BackgroundTransparency = Config.MenuTransparency,
+    BorderSizePixel = 0,
+    ClipsDescendants = true,
+    Visible = false
+}, ScreenGui)
+AddCorner(MainFrame, 14)
+local mainStroke = AddStroke(MainFrame, Theme.Border, 1.4)
+AddGradient(mainStroke, Theme.Border, Theme.AccentDark, 45)
+
+local ResizeHandle = Create("TextButton", {
+    Name = "ResizeHandle",
+    Size = UDim2.new(0, 18, 0, 18),
+    Position = UDim2.new(1, -20, 1, -20),
+    BackgroundColor3 = Theme.CardBg,
+    Text = "//",
+    TextColor3 = Theme.TextSecondary,
+    Font = Enum.Font.GothamBold,
+    TextSize = 10,
+    AutoButtonColor = false,
+    ZIndex = 12
+}, MainFrame)
+AddCorner(ResizeHandle, 4)
+
+do
+    local resizing = false
+    local resizeStart, startSize
+    ResizeHandle.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then
+            resizing = true
+            resizeStart = input.Position
+            startSize = Vector2.new(MainFrame.AbsoluteSize.X, MainFrame.AbsoluteSize.Y)
+        end
+    end)
+    AddConnection(UserInputService.InputChanged:Connect(function(input)
+        if resizing and input.UserInputType == Enum.UserInputType.MouseMovement then
+            local delta = input.Position - resizeStart
+            local nw = math.clamp(startSize.X + delta.X, 760, 1500)
+            local nh = math.clamp(startSize.Y + delta.Y, 480, 920)
+            Config.MenuWidth = nw
+            Config.MenuHeight = nh
+            MainFrame.Size = UDim2.new(0, nw, 0, nh)
+        end
+    end))
+    AddConnection(UserInputService.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then resizing = false end
+    end))
+end
+
+local KeyOverlay = Create("Frame", {
+    Name = "MarcyezKeyGate",
+    Size = UDim2.new(0, 460, 0, 260),
+    Position = UDim2.new(0.5, -230, 0.5, -130),
+    BackgroundColor3 = Theme.SidebarBg,
+    BorderSizePixel = 0,
+    Visible = false,
+    ZIndex = 40
+}, ScreenGui)
+AddCorner(KeyOverlay, 12)
+local keyStroke = AddStroke(KeyOverlay, Theme.Accent, 1.5)
+AddGradient(keyStroke, Theme.Accent, Theme.AccentBlue, 30)
+
+Create("TextLabel", {
+    Size = UDim2.new(1, -32, 0, 26), Position = UDim2.new(0, 16, 0, 16),
+    BackgroundTransparency = 1, Text = Emoji.Premium .. " MARCYEZ MENU // ACCESS GATE", TextColor3 = Theme.TextPrimary,
+    Font = Enum.Font.GothamBold, TextSize = 15, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 41
+}, KeyOverlay)
+
+Create("TextLabel", {
+    Size = UDim2.new(1, -32, 0, 18), Position = UDim2.new(0, 16, 0, 44),
+    BackgroundTransparency = 1, Text = "Request keys on Discord: " .. DISCORD_SHORT .. " • Profile: " .. tostring(LocalPlayer.UserId), TextColor3 = Theme.TextSecondary,
+    Font = Enum.Font.GothamMedium, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 41
+}, KeyOverlay)
+
+local KeyInput = Create("TextBox", {
+    Size = UDim2.new(1, -32, 0, 40), Position = UDim2.new(0, 16, 0, 76),
+    BackgroundColor3 = Theme.CardBg, PlaceholderText = "Enter key (saved to your Roblox account)...", PlaceholderColor3 = Theme.TextMuted,
+    Text = "", TextColor3 = Theme.TextPrimary, Font = Enum.Font.GothamMedium,
+    TextSize = 13, ClearTextOnFocus = false, ZIndex = 41
+}, KeyOverlay)
+AddCorner(KeyInput, 7)
+AddStroke(KeyInput, Theme.Border, 1)
+
+local KeyStatus = Create("TextLabel", {
+    Size = UDim2.new(1, -32, 0, 18), Position = UDim2.new(0, 16, 0, 124),
+    BackgroundTransparency = 1, Text = "Status: Locked • Get key on Discord", TextColor3 = Theme.TextMuted,
+    Font = Enum.Font.Gotham, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 41
+}, KeyOverlay)
+
+local GetKeyBtn = Create("TextButton", {
+    Size = UDim2.new(0.47, 0, 0, 38), Position = UDim2.new(0, 16, 0, 154),
+    BackgroundColor3 = Theme.DiscordBlurple, Text = Emoji.Discord .. " Request on Discord", TextColor3 = Color3.new(1, 1, 1),
+    Font = Enum.Font.GothamBold, TextSize = 12, AutoButtonColor = false, ZIndex = 41
+}, KeyOverlay)
+AddCorner(GetKeyBtn, 7)
+
+local SubmitKeyBtn = Create("TextButton", {
+    Size = UDim2.new(0.47, 0, 0, 38), Position = UDim2.new(0.51, 0, 0, 154),
+    BackgroundColor3 = Theme.Accent, Text = "Verify & Bind Account", TextColor3 = Color3.new(1, 1, 1),
+    Font = Enum.Font.GothamBold, TextSize = 12, AutoButtonColor = false, ZIndex = 41
+}, KeyOverlay)
+AddCorner(SubmitKeyBtn, 7)
+
+Create("TextLabel", {
+    Size = UDim2.new(1, -32, 0, 16), Position = UDim2.new(0, 16, 1, -24),
+    BackgroundTransparency = 1, Text = DISCORD_INVITE, TextColor3 = Theme.Accent,
+    Font = Enum.Font.GothamSemibold, TextSize = 10, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 41
+}, KeyOverlay)
+
+local PremiumKeyOverlay = Create("Frame", {
+    Name = "MarcyezPremiumKeyGate",
+    Size = UDim2.new(0, 470, 0, 250),
+    Position = UDim2.new(0.5, -235, 0.5, -125),
+    BackgroundColor3 = Theme.SidebarBg,
+    BorderSizePixel = 0,
+    Visible = false,
+    ZIndex = 55
+}, ScreenGui)
+AddCorner(PremiumKeyOverlay, 12)
+local pKeyStroke = AddStroke(PremiumKeyOverlay, Theme.AccentBlue, 1.6)
+AddGradient(pKeyStroke, Theme.Accent, Theme.AccentBlue, 35)
+
+Create("TextLabel", {
+    Size = UDim2.new(1, -60, 0, 26), Position = UDim2.new(0, 16, 0, 16),
+    BackgroundTransparency = 1, Text = Emoji.Premium .. " PREMIUM — MARCYEZ Premium Features", TextColor3 = Color3.new(1, 1, 1),
+    Font = Enum.Font.GothamBlack, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 56
+}, PremiumKeyOverlay)
+
+local ClosePremKeyBtn = Create("TextButton", {
+    Size = UDim2.new(0, 28, 0, 28), Position = UDim2.new(1, -44, 0, 15),
+    BackgroundColor3 = Theme.CardBg, Text = Emoji.Close, TextColor3 = Theme.TextSecondary,
+    Font = Enum.Font.GothamBold, TextSize = 12, AutoButtonColor = false, ZIndex = 56
+}, PremiumKeyOverlay)
+AddCorner(ClosePremKeyBtn, 6)
+
+Create("TextLabel", {
+    Size = UDim2.new(1, -32, 0, 18), Position = UDim2.new(0, 16, 0, 46),
+    BackgroundTransparency = 1, Text = "Request Premium key on Discord (" .. DISCORD_SHORT .. ") • Bound to UserId " .. tostring(LocalPlayer.UserId), TextColor3 = Theme.TextSecondary,
+    Font = Enum.Font.GothamMedium, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 56
+}, PremiumKeyOverlay)
+
+local PremiumKeyInput = Create("TextBox", {
+    Size = UDim2.new(1, -32, 0, 40), Position = UDim2.new(0, 16, 0, 76),
+    BackgroundColor3 = Theme.CardBg, PlaceholderText = "Enter Premium key (saved to account)...", PlaceholderColor3 = Theme.TextMuted,
+    Text = "", TextColor3 = Theme.TextPrimary, Font = Enum.Font.GothamMedium,
+    TextSize = 13, ClearTextOnFocus = false, ZIndex = 56
+}, PremiumKeyOverlay)
+AddCorner(PremiumKeyInput, 7)
+AddStroke(PremiumKeyInput, Theme.Border, 1)
+
+local PremiumKeyStatus = Create("TextLabel", {
+    Size = UDim2.new(1, -32, 0, 18), Position = UDim2.new(0, 16, 0, 124),
+    BackgroundTransparency = 1, Text = "Tier Status: Locked • Discord: " .. DISCORD_SHORT, TextColor3 = Theme.TextMuted,
+    Font = Enum.Font.Gotham, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 56
+}, PremiumKeyOverlay)
+
+local GetPremKeyBtn = Create("TextButton", {
+    Size = UDim2.new(0.47, 0, 0, 40), Position = UDim2.new(0, 16, 0, 156),
+    BackgroundColor3 = Theme.DiscordBlurple, Text = Emoji.Discord .. " Request on Discord", TextColor3 = Color3.new(1, 1, 1),
+    Font = Enum.Font.GothamBold, TextSize = 12, AutoButtonColor = false, ZIndex = 56
+}, PremiumKeyOverlay)
+AddCorner(GetPremKeyBtn, 7)
+
+local UnlockPremiumBtn = Create("TextButton", {
+    Size = UDim2.new(0.47, 0, 0, 40), Position = UDim2.new(0.51, 0, 0, 156),
+    BackgroundColor3 = Theme.Accent, Text = "Unlock Premium", TextColor3 = Color3.new(1, 1, 1),
+    Font = Enum.Font.GothamBold, TextSize = 12, AutoButtonColor = false, ZIndex = 56
+}, PremiumKeyOverlay)
+AddCorner(UnlockPremiumBtn, 7)
+AddGradient(UnlockPremiumBtn, Theme.Accent, Theme.AccentBlue, 0)
+
+local AdminKeyOverlay = Create("Frame", {
+    Name = "MarcyezAdminKeyGate",
+    Size = UDim2.new(0, 470, 0, 240),
+    Position = UDim2.new(0.5, -235, 0.5, -120),
+    BackgroundColor3 = Theme.SidebarBg,
+    BorderSizePixel = 0,
+    Visible = false,
+    ZIndex = 60
+}, ScreenGui)
+AddCorner(AdminKeyOverlay, 12)
+local aKeyStroke = AddStroke(AdminKeyOverlay, Theme.Accent, 1.6)
+AddGradient(aKeyStroke, Theme.Accent, Theme.AccentBlue, 35)
+
+Create("TextLabel", {
+    Size = UDim2.new(1, -60, 0, 26), Position = UDim2.new(0, 16, 0, 16),
+    BackgroundTransparency = 1, Text = Emoji.Shield .. " ADMIN MENU // VERIFICATION", TextColor3 = Color3.new(1, 1, 1),
+    Font = Enum.Font.GothamBlack, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 61
+}, AdminKeyOverlay)
+
+local CloseAdmKeyBtn = Create("TextButton", {
+    Size = UDim2.new(0, 28, 0, 28), Position = UDim2.new(1, -44, 0, 15),
+    BackgroundColor3 = Theme.CardBg, Text = Emoji.Close, TextColor3 = Theme.TextSecondary,
+    Font = Enum.Font.GothamBold, TextSize = 12, AutoButtonColor = false, ZIndex = 61
+}, AdminKeyOverlay)
+AddCorner(CloseAdmKeyBtn, 6)
+
+Create("TextLabel", {
+    Size = UDim2.new(1, -32, 0, 18), Position = UDim2.new(0, 16, 0, 46),
+    BackgroundTransparency = 1, Text = "Request Admin key on Discord (" .. DISCORD_SHORT .. ") • UserId " .. tostring(LocalPlayer.UserId), TextColor3 = Theme.TextSecondary,
+    Font = Enum.Font.GothamMedium, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 61
+}, AdminKeyOverlay)
+
+local AdminKeyInput = Create("TextBox", {
+    Size = UDim2.new(1, -32, 0, 40), Position = UDim2.new(0, 16, 0, 76),
+    BackgroundColor3 = Theme.CardBg, PlaceholderText = "Enter Admin key (saved to account)...", PlaceholderColor3 = Theme.TextMuted,
+    Text = "", TextColor3 = Theme.TextPrimary, Font = Enum.Font.GothamMedium,
+    TextSize = 13, ClearTextOnFocus = false, ZIndex = 61
+}, AdminKeyOverlay)
+AddCorner(AdminKeyInput, 7)
+AddStroke(AdminKeyInput, Theme.Border, 1)
+
+local AdminKeyStatus = Create("TextLabel", {
+    Size = UDim2.new(1, -32, 0, 18), Position = UDim2.new(0, 16, 0, 124),
+    BackgroundTransparency = 1, Text = "Clearance Status: Locked • Discord: " .. DISCORD_SHORT, TextColor3 = Theme.TextMuted,
+    Font = Enum.Font.Gotham, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 61
+}, AdminKeyOverlay)
+
+local GetAdmKeyBtn = Create("TextButton", {
+    Size = UDim2.new(0.47, 0, 0, 40), Position = UDim2.new(0, 16, 0, 154),
+    BackgroundColor3 = Theme.DiscordBlurple, Text = Emoji.Discord .. " Request on Discord", TextColor3 = Color3.new(1, 1, 1),
+    Font = Enum.Font.GothamBold, TextSize = 12, AutoButtonColor = false, ZIndex = 61
+}, AdminKeyOverlay)
+AddCorner(GetAdmKeyBtn, 7)
+
+local UnlockAdminBtn = Create("TextButton", {
+    Size = UDim2.new(0.47, 0, 0, 40), Position = UDim2.new(0.51, 0, 0, 154),
+    BackgroundColor3 = Theme.Accent, Text = "Unlock Turbo Admin", TextColor3 = Color3.new(1, 1, 1),
+    Font = Enum.Font.GothamBold, TextSize = 12, AutoButtonColor = false, ZIndex = 61
+}, AdminKeyOverlay)
+AddCorner(UnlockAdminBtn, 7)
+AddGradient(UnlockAdminBtn, Theme.Accent, Theme.AccentBlue, 0)
+
+ClosePremKeyBtn.MouseButton1Click:Connect(function()
+    PlayUiSound(0.9)
+    PremiumKeyOverlay.Visible = false
+end)
+
+CloseAdmKeyBtn.MouseButton1Click:Connect(function()
+    PlayUiSound(0.9)
+    AdminKeyOverlay.Visible = false
+end)
+
+local function CopyDiscordInviteToClipboard(statusLabel)
+    PlayUiSound(1.1)
+    if type(setclipboard) == "function" then
+        pcall(setclipboard, DISCORD_INVITE)
+        if statusLabel then
+            statusLabel.Text = "Discord link copied! Request key at " .. DISCORD_SHORT
+            statusLabel.TextColor3 = Theme.Success
+        end
+    elseif statusLabel then
+        statusLabel.Text = "Request key on Discord: " .. DISCORD_INVITE
+        statusLabel.TextColor3 = Theme.Accent
+    end
+end
+
+GetKeyBtn.MouseButton1Click:Connect(function() CopyDiscordInviteToClipboard(KeyStatus) end)
+GetPremKeyBtn.MouseButton1Click:Connect(function() CopyDiscordInviteToClipboard(PremiumKeyStatus) end)
+GetAdmKeyBtn.MouseButton1Click:Connect(function() CopyDiscordInviteToClipboard(AdminKeyStatus) end)
+
+local function VerifyKey()
+    local trimmed = string.gsub(KeyInput.Text, "^%s*(.-)%s*$", "%1")
+    local entered = string.lower(trimmed)
+    if entered == "" and not GetProfileKeyStore().Base then
+        KeyStatus.Text = "Enter key or request on Discord (" .. DISCORD_SHORT .. ")."
+        KeyStatus.TextColor3 = Theme.Error
+        return
+    end
+    if IsValidVaultCredential(entered, 1) then
+        PlayUiSound(1.25)
+        Config.Authenticated = true
+        SaveProfileTier("Base", true)
+        KeyOverlay.Visible = false
+        MainFrame.Visible = Config.MenuOpen
+        DiscordWatermark.Visible = true
+        TrackRecent("Account " .. tostring(LocalPlayer.UserId) .. " Base Verified")
+        UpdateOverheadBadge()
+        RefreshActiveList()
+        RenderCurrentPage()
+    else
+        PlayUiSound(0.75)
+        KeyStatus.Text = "Invalid key. Request on Discord: " .. DISCORD_SHORT
+        KeyStatus.TextColor3 = Theme.Error
+    end
+end
+
+local function VerifyPremiumKey()
+    if not Config.Authenticated then
+        PremiumKeyStatus.Text = "Base verification required first."
+        PremiumKeyStatus.TextColor3 = Theme.Error
+        return
+    end
+    local trimmed = string.gsub(PremiumKeyInput.Text, "^%s*(.-)%s*$", "%1")
+    if trimmed == "" and not GetProfileKeyStore().Premium then
+        PremiumKeyStatus.Text = "Enter Premium key or request on Discord (" .. DISCORD_SHORT .. ")."
+        PremiumKeyStatus.TextColor3 = Theme.Error
+        return
+    end
+    if IsValidVaultCredential(string.lower(trimmed), 2) then
+        PlayUiSound(1.35)
+        Config.PremiumUnlocked = true
+        SaveProfileTier("Premium", true)
+        if Config.OverheadVIPOnClaim and Config.SelectedBadge == "None" then
+            Config.SelectedBadge = "VIP"
+        end
+        PremiumKeyOverlay.Visible = false
+        Config.ActiveTab = "Premium"
+        Config.ActiveSubTab = "Visuals Premium"
+        MainFrame.Visible = true
+        Config.MenuOpen = true
+        RefreshAllBrandLogos()
+        UpdateOverheadBadge()
+        TrackRecent("PREMIUM Bound to UserId " .. tostring(LocalPlayer.UserId))
+        RefreshActiveList()
+        RenderCurrentPage()
+    else
+        PlayUiSound(0.75)
+        PremiumKeyStatus.Text = "Invalid Premium key. Request on Discord: " .. DISCORD_SHORT
+        PremiumKeyStatus.TextColor3 = Theme.Error
+    end
+end
+
+local function VerifyAdminCode()
+    if not Config.PremiumUnlocked then
+        AdminKeyStatus.Text = "Premium tier required first."
+        AdminKeyStatus.TextColor3 = Theme.Error
+        return
+    end
+    local trimmed = string.gsub(AdminKeyInput.Text, "^%s*(.-)%s*$", "%1")
+    if trimmed == "" and not GetProfileKeyStore().Admin then
+        AdminKeyStatus.Text = "Enter Admin key or request on Discord (" .. DISCORD_SHORT .. ")."
+        AdminKeyStatus.TextColor3 = Theme.Error
+        return
+    end
+    if IsValidVaultCredential(string.lower(trimmed), 3) then
+        PlayUiSound(1.4)
+        Config.AdminUnlocked = true
+        SaveProfileTier("Admin", true)
+        AdminKeyOverlay.Visible = false
+        Config.ActiveTab = "Premium"
+        Config.ActiveSubTab = "Admin Menu"
+        RefreshAllBrandLogos()
+        UpdateOverheadBadge()
+        TrackRecent("TURBO ADMIN Bound to UserId " .. tostring(LocalPlayer.UserId))
+        ShowAdminToast(Emoji.Shield .. " TURBO ADMIN UNLOCKED", "Bound to UserId " .. tostring(LocalPlayer.UserId) .. " • Full Admin & Badges active.")
+        RefreshActiveList()
+        RenderCurrentPage()
+    else
+        PlayUiSound(0.75)
+        AdminKeyStatus.Text = "Invalid Admin key. Request on Discord: " .. DISCORD_SHORT
+        AdminKeyStatus.TextColor3 = Theme.Error
+    end
+end
+
+SubmitKeyBtn.MouseButton1Click:Connect(VerifyKey)
+KeyInput.FocusLost:Connect(function(enterPressed) if enterPressed then VerifyKey() end end)
+
+UnlockPremiumBtn.MouseButton1Click:Connect(VerifyPremiumKey)
+PremiumKeyInput.FocusLost:Connect(function(enterPressed) if enterPressed then VerifyPremiumKey() end end)
+
+UnlockAdminBtn.MouseButton1Click:Connect(VerifyAdminCode)
+AdminKeyInput.FocusLost:Connect(function(enterPressed) if enterPressed then VerifyAdminCode() end end)
+
+do
+    local dragging, dragInput, dragStart, startPos
+    MainFrame.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then
+            dragging = true
+            dragStart = input.Position
+            startPos = MainFrame.Position
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then dragging = false end
+            end)
+        end
+    end)
+    MainFrame.InputChanged:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseMovement then dragInput = input end
+    end)
+    AddConnection(UserInputService.InputChanged:Connect(function(input)
+        if input == dragInput and dragging then
+            local delta = input.Position - dragStart
+            MainFrame.Position = UDim2.new(
+                startPos.X.Scale, startPos.X.Offset + delta.X,
+                startPos.Y.Scale, startPos.Y.Offset + delta.Y
+            )
+        end
+    end))
+end
+
+local Sidebar = Create("Frame", {
+    Name = "Sidebar", Size = UDim2.new(0, 236, 1, 0),
+    BackgroundColor3 = Theme.SidebarBg, BorderSizePixel = 0
+}, MainFrame)
+
+Create("Frame", {
+    Size = UDim2.new(0, 1, 1, 0), Position = UDim2.new(1, 0, 0, 0),
+    BackgroundColor3 = Theme.Border, BorderSizePixel = 0
+}, Sidebar)
+
+local BrandBox = Create("Frame", {
+    Size = UDim2.new(1, -24, 0, 56), Position = UDim2.new(0, 14, 0, 14),
+    BackgroundTransparency = 1
+}, Sidebar)
+
+local sideEmblem = BuildBrandEmblem(BrandBox, 44, 2)
+sideEmblem.Position = UDim2.new(0, 0, 0.5, -22)
+
+local brandLbl = Create("TextLabel", {
+    Size = UDim2.new(1, -54, 0, 20), Position = UDim2.new(0, 54, 0, 6),
+    BackgroundTransparency = 1, Text = "MARCYEZ", TextColor3 = Color3.new(1, 1, 1),
+    Font = Enum.Font.GothamBlack, TextSize = 16, TextXAlignment = Enum.TextXAlignment.Left
+}, BrandBox)
+AddGradient(brandLbl, Color3.fromRGB(245, 190, 255), Color3.fromRGB(165, 220, 255), 0)
+
+Create("TextLabel", {
+    Size = UDim2.new(1, -54, 0, 16), Position = UDim2.new(0, 54, 0, 28),
+    BackgroundTransparency = 1, Text = "ID:" .. tostring(LocalPlayer.UserId) .. " • MEGA & PREMIUM", TextColor3 = Theme.Accent,
+    Font = Enum.Font.GothamBold, TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left
+}, BrandBox)
+
+Create("TextLabel", {
+    Size = UDim2.new(1, -28, 0, 16), Position = UDim2.new(0, 16, 0, 76),
+    BackgroundTransparency = 1, Text = "FEATURES", TextColor3 = Theme.TextMuted,
+    Font = Enum.Font.GothamBold, TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left
+}, Sidebar)
+
+local NavContainer = Create("ScrollingFrame", {
+    Size = UDim2.new(1, -24, 0, 290), Position = UDim2.new(0, 12, 0, 94),
+    BackgroundTransparency = 1, ScrollBarThickness = 2, ScrollBarImageColor3 = Theme.Accent,
+    CanvasSize = UDim2.new(0, 0, 0, 0), AutomaticCanvasSize = Enum.AutomaticSize.Y
+}, Sidebar)
+Create("UIListLayout", { Padding = UDim.new(0, 4) }, NavContainer)
+
+local ActiveHeaderLbl = Create("TextLabel", {
+    Size = UDim2.new(1, -28, 0, 16), Position = UDim2.new(0, 16, 0, 392),
+    BackgroundTransparency = 1, Text = "ACTIVE (0)", TextColor3 = Theme.TextMuted,
+    Font = Enum.Font.GothamBold, TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left
+}, Sidebar)
+
+local ActiveListFrame = Create("ScrollingFrame", {
+    Size = UDim2.new(1, -28, 0, 175), Position = UDim2.new(0, 16, 0, 410),
+    BackgroundTransparency = 1, ScrollBarThickness = 2, ScrollBarImageColor3 = Theme.Accent,
+    CanvasSize = UDim2.new(0, 0, 0, 0), AutomaticCanvasSize = Enum.AutomaticSize.Y
+}, Sidebar)
+Create("UIListLayout", { Padding = UDim.new(0, 5) }, ActiveListFrame)
+
+local function CountActiveFeatures()
+    local c = 0
+    if Config.PremiumUnlocked then c = c + 1 end
+    if Config.AdminUnlocked then c = c + 1 end
+    if Config.SelectedBadge ~= "None" then c = c + 1 end
+    if Config.AdminLoopBring then c = c + 1 end
+    if Config.AdminOrbitTarget then c = c + 1 end
+    if Config.AdminFlingActive then c = c + 1 end
+    if Config.AdminBringAllLoop then c = c + 1 end
+    if Config.PremiumESP then c = c + 1 end
+    if Config.PremiumTracers then c = c + 1 end
+    if Config.PremiumChams then c = c + 1 end
+    if Config.PremiumAutoLock then c = c + 1 end
+    if Config.PremiumRapidTrigger then c = c + 1 end
+    if Config.PremiumWallbang then c = c + 1 end
+    if Config.CarAntiGrav then c = c + 1 end
+    if Config.ActiveMorph ~= "None" then c = c + 1 end
+    if Config.AimbotEnabled then c = c + 1 end
+    if Config.TriggerbotEnabled then c = c + 1 end
+    if Config.SilentAimHitbox then c = c + 1 end
+    if Config.CarBoostEnabled then c = c + 1 end
+    if Config.CarNoclip then c = c + 1 end
+    if Config.ESPEnabled then c = c + 1 end
+    if Config.ChamsEnabled then c = c + 1 end
+    if Config.SkyPreset ~= "Default" then c = c + 1 end
+    if Config.CustomFOV ~= 75 then c = c + 1 end
+    if Config.Fullbright then c = c + 1 end
+    if Config.NoFog then c = c + 1 end
+    if Config.SpectateEnabled then c = c + 1 end
+    if Config.FreeCamEnabled then c = c + 1 end
+    if Config.SpeedEnabled then c = c + 1 end
+    if Config.JumpPowerEnabled then c = c + 1 end
+    if Config.Bunnyhop then c = c + 1 end
+    if Config.InfiniteJump then c = c + 1 end
+    if Config.FlyEnabled then c = c + 1 end
+    if Config.Noclip then c = c + 1 end
+    if Config.Spinbot then c = c + 1 end
+    if Config.Headless then c = c + 1 end
+    if Config.KorbloxLeg then c = c + 1 end
+    return c
+end
+
+RefreshActiveList = function()
+    for _, child in ipairs(ActiveListFrame:GetChildren()) do
+        if child:IsA("Frame") then child:Destroy() end
+    end
+    ActiveHeaderLbl.Text = "ACTIVE (" .. tostring(CountActiveFeatures()) .. ")"
+    if not Config.Authenticated then return end
+    local activeItems = {}
+    if Config.PremiumUnlocked then table.insert(activeItems, Emoji.Premium .. " PREMIUM Unlocked") end
+    if Config.AdminUnlocked then table.insert(activeItems, Emoji.Shield .. " ADMIN Unlocked") end
+    if Config.SelectedBadge ~= "None" then table.insert(activeItems, "Badge: " .. Config.SelectedBadge) end
+    if Config.AdminLoopBring then table.insert(activeItems, "Loop Bring") end
+    if Config.AdminOrbitTarget then table.insert(activeItems, "Orbit Target") end
+    if Config.AdminFlingActive then table.insert(activeItems, "Fling Target") end
+    if Config.AdminBringAllLoop then table.insert(activeItems, "Loop Bring All") end
+    if Config.PremiumWallbang then table.insert(activeItems, "Premium Wallbang") end
+    if Config.PremiumTracers then table.insert(activeItems, "Premium Tracers") end
+    if Config.PremiumESP then table.insert(activeItems, "Premium ESP") end
+    if Config.PremiumChams then table.insert(activeItems, "Premium Chams") end
+    if Config.PremiumAutoLock then table.insert(activeItems, "Premium Auto-Lock") end
+    if Config.PremiumRapidTrigger then table.insert(activeItems, "Premium Rapid Trigger") end
+    if Config.CarAntiGrav then table.insert(activeItems, "Car Anti-Grav") end
+    if Config.ESPEnabled then table.insert(activeItems, "Player ESP") end
+    if Config.ChamsEnabled then table.insert(activeItems, "Chams") end
+    if Config.AimbotEnabled then table.insert(activeItems, "Aimbot") end
+    if Config.TriggerbotEnabled then table.insert(activeItems, "Triggerbot") end
+    if Config.SilentAimHitbox then table.insert(activeItems, "Hitbox expander") end
+    if Config.CarBoostEnabled then table.insert(activeItems, "Car Boost (" .. tostring(Config.CarBoostSpeed) .. ")") end
+    if Config.SpeedEnabled then table.insert(activeItems, "WalkSpeed (" .. tostring(Config.WalkSpeed) .. ")") end
+    if Config.JumpPowerEnabled then table.insert(activeItems, "JumpPower (" .. tostring(Config.JumpPower) .. ")") end
+    if Config.FlyEnabled then table.insert(activeItems, "Flight") end
+    if Config.Noclip then table.insert(activeItems, "Noclip") end
+    if Config.Spinbot then table.insert(activeItems, "Spinbot") end
+
+    for _, name in ipairs(activeItems) do
+        local row = Create("Frame", { Size = UDim2.new(1, 0, 0, 16), BackgroundTransparency = 1 }, ActiveListFrame)
+        local dot = Create("Frame", {
+            Size = UDim2.new(0, 5, 0, 5), Position = UDim2.new(0, 0, 0.5, -2),
+            BackgroundColor3 = Theme.Accent, BorderSizePixel = 0
+        }, row)
+        AddCorner(dot, 3)
+        Create("TextLabel", {
+            Size = UDim2.new(1, -12, 1, 0), Position = UDim2.new(0, 12, 0, 0),
+            BackgroundTransparency = 1, Text = name, TextColor3 = Theme.TextSecondary,
+            Font = Enum.Font.GothamMedium, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left
+        }, row)
+    end
+end
+
+local ResetBtn = Create("TextButton", {
+    Size = UDim2.new(1, -28, 0, 28), Position = UDim2.new(0, 14, 1, -68),
+    BackgroundColor3 = Theme.CardBg, Text = Emoji.Reset .. "  Reset this page", TextColor3 = Theme.TextSecondary,
+    Font = Enum.Font.GothamMedium, TextSize = 11, AutoButtonColor = false
+}, Sidebar)
+AddCorner(ResetBtn, 6)
+
+local FooterKeys = Create("Frame", {
+    Size = UDim2.new(1, -28, 0, 24), Position = UDim2.new(0, 14, 1, -34),
+    BackgroundTransparency = 1
+}, Sidebar)
+
+local function MakeKeyBadge(parent, keyTxt, labelTxt, xPos)
+    local badge = Create("Frame", {
+        Size = UDim2.new(0, 28, 0, 18), Position = UDim2.new(0, xPos, 0.5, -9),
+        BackgroundColor3 = Theme.CardBg
+    }, parent)
+    AddCorner(badge, 4)
+    Create("TextLabel", {
+        Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1,
+        Text = keyTxt, TextColor3 = Theme.TextSecondary, Font = Enum.Font.GothamBold, TextSize = 9
+    }, badge)
+    Create("TextLabel", {
+        Size = UDim2.new(0, 52, 0, 18), Position = UDim2.new(0, xPos + 32, 0.5, -9),
+        BackgroundTransparency = 1, Text = labelTxt, TextColor3 = Theme.TextMuted,
+        Font = Enum.Font.GothamMedium, TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left
+    }, parent)
+end
+
+MakeKeyBadge(FooterKeys, "INS", "Menu", 0)
+MakeKeyBadge(FooterKeys, "DEL", "Unload", 96)
+
+local ContentArea = Create("Frame", {
+    Size = UDim2.new(1, -237, 1, 0), Position = UDim2.new(0, 237, 0, 0),
+    BackgroundTransparency = 1
+}, MainFrame)
+
+local HeaderTitle = Create("TextLabel", {
+    Size = UDim2.new(0, 560, 0, 28), Position = UDim2.new(0, 24, 0, 14),
+    BackgroundTransparency = 1, Text = "Visuals", TextColor3 = Theme.TextPrimary,
+    Font = Enum.Font.GothamBold, TextSize = 20, TextXAlignment = Enum.TextXAlignment.Left
+}, ContentArea)
+
+local HeaderDesc = Create("TextLabel", {
+    Size = UDim2.new(0, 580, 0, 18), Position = UDim2.new(0, 24, 0, 42),
+    BackgroundTransparency = 1, Text = "Outlines, overlays and model colors", TextColor3 = Theme.TextSecondary,
+    Font = Enum.Font.Gotham, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left
+}, ContentArea)
+
+local SearchBox = Create("TextBox", {
+    Size = UDim2.new(0, 180, 0, 28), Position = UDim2.new(1, -264, 0, 16),
+    BackgroundColor3 = Theme.CardBg, PlaceholderText = "Search features...", PlaceholderColor3 = Theme.TextMuted,
+    Text = "", TextColor3 = Theme.TextPrimary, Font = Enum.Font.GothamMedium, TextSize = 11,
+    ClearTextOnFocus = false, ZIndex = 6
+}, ContentArea)
+AddCorner(SearchBox, 6)
+AddStroke(SearchBox, Theme.Border, 1)
+
+SearchBox:GetPropertyChangedSignal("Text"):Connect(function()
+    Config.SearchQuery = string.lower(SearchBox.Text)
+    if Config.Authenticated then RenderCurrentPage() end
+end)
+
+local MiniModeBtn = Create("TextButton", {
+    Size = UDim2.new(0, 34, 0, 28), Position = UDim2.new(1, -78, 0, 16),
+    BackgroundColor3 = Theme.CardBg, Text = "MINI", TextColor3 = Theme.TextSecondary,
+    Font = Enum.Font.GothamBold, TextSize = 9, AutoButtonColor = false, ZIndex = 6
+}, ContentArea)
+AddCorner(MiniModeBtn, 6)
+AddStroke(MiniModeBtn, Theme.Border, 1)
+
+local SubTabBar = Create("ScrollingFrame", {
+    Size = UDim2.new(1, -48, 0, 30), Position = UDim2.new(0, 24, 0, 98),
+    BackgroundTransparency = 1, ScrollBarThickness = 2, ScrollBarImageColor3 = Theme.Accent,
+    CanvasSize = UDim2.new(0, 0, 0, 0), AutomaticCanvasSize = Enum.AutomaticSize.X
+}, ContentArea)
+Create("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8) }, SubTabBar)
+
+MiniModeBtn.MouseButton1Click:Connect(function()
+    PlayUiSound(1.05)
+    Config.MiniMode = not Config.MiniMode
+    if Config.MiniMode then
+        Sidebar.Visible = false
+        SubTabBar.Visible = false
+        ContentArea.Position = UDim2.new(0, 0, 0, 0)
+        ContentArea.Size = UDim2.new(1, 0, 1, 0)
+        MainFrame.Size = UDim2.new(0, 540, 0, 380)
+        MiniModeBtn.Text = "FULL"
+    else
+        Sidebar.Visible = true
+        SubTabBar.Visible = true
+        ContentArea.Position = UDim2.new(0, 237, 0, 0)
+        ContentArea.Size = UDim2.new(1, -237, 1, 0)
+        MainFrame.Size = UDim2.new(0, Config.MenuWidth, 0, Config.MenuHeight)
+        MiniModeBtn.Text = "MINI"
+    end
+end)
+
+local CloseBtn = Create("TextButton", {
+    Size = UDim2.new(0, 28, 0, 28), Position = UDim2.new(1, -38, 0, 16),
+    BackgroundColor3 = Theme.CardBg, Text = Emoji.Close, TextColor3 = Theme.TextPrimary,
+    Font = Enum.Font.GothamBold, TextSize = 12, AutoButtonColor = false, ZIndex = 6
+}, ContentArea)
+AddCorner(CloseBtn, 6)
+AddStroke(CloseBtn, Theme.Border, 1)
+CloseBtn.MouseButton1Click:Connect(function()
+    PlayUiSound(0.85)
+    Config.MenuOpen = false
+    MainFrame.Visible = false
+end)
+
+local QuickBar = Create("Frame", {
+    Size = UDim2.new(1, -48, 0, 28), Position = UDim2.new(0, 24, 0, 64),
+    BackgroundColor3 = Theme.SidebarBg, BorderSizePixel = 0
+}, ContentArea)
+AddCorner(QuickBar, 7)
+AddStroke(QuickBar, Theme.Border, 1)
+Create("UIListLayout", {
+    FillDirection = Enum.FillDirection.Horizontal,
+    Padding = UDim.new(0, 8),
+    VerticalAlignment = Enum.VerticalAlignment.Center
+}, QuickBar)
+
+local function MakeQuickChip(labelTxt, cfgKey)
+    local chip = Create("TextButton", {
+        Size = UDim2.new(0, 96, 0, 20),
+        BackgroundColor3 = Config[cfgKey] and Theme.Accent or Theme.CardBg,
+        Text = labelTxt,
+        TextColor3 = Color3.new(1, 1, 1),
+        Font = Enum.Font.GothamBold,
+        TextSize = 10,
+        AutoButtonColor = false
+    }, QuickBar)
+    AddCorner(chip, 5)
+    chip.MouseButton1Click:Connect(function()
+        if not Config.Authenticated then return end
+        Config[cfgKey] = not Config[cfgKey]
+        chip.BackgroundColor3 = Config[cfgKey] and Theme.Accent or Theme.CardBg
+        PlayUiSound(Config[cfgKey] and 1.15 or 0.9)
+        TrackRecent("Quick: " .. labelTxt)
+        RefreshActiveList()
+    end)
+end
+
+MakeQuickChip(Emoji.Visuals .. " ESP", "ESPEnabled")
+MakeQuickChip(Emoji.Combat .. " Aimbot", "AimbotEnabled")
+MakeQuickChip(Emoji.Triggers .. " Speed", "SpeedEnabled")
+MakeQuickChip(Emoji.Misc .. " Noclip", "Noclip")
+MakeQuickChip(Emoji.Skins .. " Fly", "FlyEnabled")
+
+Create("Frame", {
+    Size = UDim2.new(1, -48, 0, 1), Position = UDim2.new(0, 24, 0, 132),
+    BackgroundColor3 = Theme.Border, BorderSizePixel = 0
+}, ContentArea)
+
+local PageBody = Create("Frame", {
+    Size = UDim2.new(1, -48, 1, -142), Position = UDim2.new(0, 24, 0, 138),
+    BackgroundTransparency = 1
+}, ContentArea)
+
+ApplyMenuCustomization = function()
+    local preset = AccentPresets[Config.AccentPresetIndex] or AccentPresets[1]
+    Theme.Accent = preset.Primary
+    Theme.AccentBlue = preset.Secondary
+    Theme.AccentDark = preset.Dark
+    MainFrame.BackgroundTransparency = Config.MenuTransparency
+    mainStroke.Thickness = Config.NeonBorderEnabled and 1.8 or 1
+
+    if not Config.MiniMode then
+        local sizes = {
+            Large = Vector2.new(1060, 650),
+            XL = Vector2.new(1220, 720),
+            Mega = Vector2.new(1340, 760)
+        }
+        local sz = sizes[Config.MenuScalePreset] or Vector2.new(Config.MenuWidth, Config.MenuHeight)
+        Config.MenuWidth = sz.X
+        Config.MenuHeight = sz.Y
+        MainFrame.Size = UDim2.new(0, sz.X, 0, sz.Y)
+        MainFrame.Position = UDim2.new(0.5, -math.floor(sz.X / 2), 0.5, -math.floor(sz.Y / 2))
+    end
+
+    if BlurObj then
+        BlurObj.Enabled = Config.BlurEffectEnabled
+        BlurObj.Size = Config.BlurEffectEnabled and 12 or 0
+    end
+end
+
+local function GetActiveFont(bold)
+    local fp = FontPresets[Config.FontPresetIndex] or FontPresets[1]
+    return bold and fp.Bold or fp.Main
+end
+
+local function MatchesSearch(text)
+    if Config.SearchQuery == "" then return true end
+    return string.find(string.lower(tostring(text or "")), Config.SearchQuery, 1, true) ~= nil
+end
+
+local function CreateSectionCard(parent, title, size, pos)
+    local card = Create("Frame", {
+        Size = size, Position = pos, BackgroundColor3 = Theme.CardBg, BorderSizePixel = 0
+    }, parent)
+    AddCorner(card, 10)
+    AddStroke(card, Theme.Border, 1)
+
+    Create("TextLabel", {
+        Size = UDim2.new(1, -24, 0, 22), Position = UDim2.new(0, 14, 0, 8),
+        BackgroundTransparency = 1, Text = title, TextColor3 = Theme.TextSecondary,
+        Font = GetActiveFont(true), TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left
+    }, card)
+
+    Create("Frame", {
+        Size = UDim2.new(1, 0, 0, 1), Position = UDim2.new(0, 0, 0, 32),
+        BackgroundColor3 = Theme.Border, BorderSizePixel = 0
+    }, card)
+
+    local inner = Create("ScrollingFrame", {
+        Size = UDim2.new(1, -20, 1, -40), Position = UDim2.new(0, 10, 0, 36),
+        BackgroundTransparency = 1, ScrollBarThickness = 2, ScrollBarImageColor3 = Theme.Accent,
+        CanvasSize = UDim2.new(0, 0, 0, 0), AutomaticCanvasSize = Enum.AutomaticSize.Y
+    }, card)
+    Create("UIListLayout", { Padding = UDim.new(0, 8) }, inner)
+    return inner, card
+end
+
+local function AddToggle(parent, label, sublabel, configKey, swatchColor, callback)
+    if not MatchesSearch(label .. " " .. tostring(sublabel or "")) then return nil end
+    local height = sublabel and 38 or 28
+    local row = Create("Frame", { Size = UDim2.new(1, 0, 0, height), BackgroundTransparency = 1 }, parent)
+
+    Create("TextLabel", {
+        Size = UDim2.new(1, -85, 0, 16), Position = UDim2.new(0, 4, 0, sublabel and 2 or 6),
+        BackgroundTransparency = 1, Text = label, TextColor3 = Theme.TextPrimary,
+        Font = GetActiveFont(false), TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left
+    }, row)
+
+    if sublabel then
+        Create("TextLabel", {
+            Size = UDim2.new(1, -85, 0, 14), Position = UDim2.new(0, 4, 0, 19),
+            BackgroundTransparency = 1, Text = sublabel, TextColor3 = Theme.TextMuted,
+            Font = GetActiveFont(false), TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left
+        }, row)
+    end
+
+    if swatchColor then
+        local swatch = Create("TextButton", {
+            Size = UDim2.new(0, 18, 0, 18), Position = UDim2.new(1, -64, 0.5, -9),
+            BackgroundColor3 = Config[swatchColor], Text = "", AutoButtonColor = false
+        }, row)
+        AddCorner(swatch, 4)
+        AddStroke(swatch, Theme.Border, 1)
+
+        local presets = {
+            Color3.fromRGB(235, 130, 145), Color3.fromRGB(120, 225, 165),
+            Color3.fromRGB(224, 114, 212), Color3.fromRGB(255, 255, 255),
+            Color3.fromRGB(95, 185, 255), Color3.fromRGB(255, 210, 90)
+        }
+        local idx = 1
+        swatch.MouseButton1Click:Connect(function()
+            idx = (idx % #presets) + 1
+            Config[swatchColor] = presets[idx]
+            swatch.BackgroundColor3 = presets[idx]
+            PlayUiSound(1.05)
+            if callback then callback(Config[configKey]) end
+        end)
+    end
+
+    local pill = Create("TextButton", {
+        Size = UDim2.new(0, 38, 0, 20), Position = UDim2.new(1, -42, 0.5, -10),
+        BackgroundColor3 = Config[configKey] and Theme.Accent or Theme.ToggleOff,
+        Text = "", AutoButtonColor = false
+    }, row)
+    AddCorner(pill, 10)
+
+    local knob = Create("Frame", {
+        Size = UDim2.new(0, 16, 0, 16),
+        Position = Config[configKey] and UDim2.new(1, -18, 0.5, -8) or UDim2.new(0, 2, 0.5, -8),
+        BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0
+    }, pill)
+    AddCorner(knob, 8)
+
+    pill.MouseButton1Click:Connect(function()
+        Config[configKey] = not Config[configKey]
+        local state = Config[configKey]
+        PlayUiSound(state and 1.15 or 0.9)
+        TrackRecent(label)
+        Tween(pill, { BackgroundColor3 = state and Theme.Accent or Theme.ToggleOff }, 0.14)
+        Tween(knob, { Position = state and UDim2.new(1, -18, 0.5, -8) or UDim2.new(0, 2, 0.5, -8) }, 0.14)
+        RefreshActiveList()
+        if callback then callback(state) end
+    end)
+    return row
+end
+
+local function AddSlider(parent, label, min, max, decimals, suffix, configKey, callback)
+    if not MatchesSearch(label) then return end
+    local row = Create("Frame", { Size = UDim2.new(1, 0, 0, 40), BackgroundTransparency = 1 }, parent)
+
+    Create("TextLabel", {
+        Size = UDim2.new(0.6, 0, 0, 16), Position = UDim2.new(0, 4, 0, 2),
+        BackgroundTransparency = 1, Text = label, TextColor3 = Theme.TextPrimary,
+        Font = GetActiveFont(false), TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left
+    }, row)
+
+    local fmt = "%." .. tostring(decimals) .. "f" .. (suffix or "")
+    local valLabel = Create("TextLabel", {
+        Size = UDim2.new(0.35, 0, 0, 16), Position = UDim2.new(0.65, -4, 0, 2),
+        BackgroundTransparency = 1, Text = string.format(fmt, Config[configKey]),
+        TextColor3 = Theme.TextSecondary, Font = GetActiveFont(false), TextSize = 11, TextXAlignment = Enum.TextXAlignment.Right
+    }, row)
+
+    local track = Create("TextButton", {
+        Size = UDim2.new(1, -8, 0, 6), Position = UDim2.new(0, 4, 0, 25),
+        BackgroundColor3 = Theme.ToggleOff, Text = "", AutoButtonColor = false
+    }, row)
+    AddCorner(track, 3)
+
+    local initPct = math.clamp((Config[configKey] - min) / (max - min), 0, 1)
+    local fill = Create("Frame", {
+        Size = UDim2.new(initPct, 0, 1, 0), BackgroundColor3 = Theme.Accent, BorderSizePixel = 0
+    }, track)
+    AddCorner(fill, 3)
+
+    local thumb = Create("Frame", {
+        Size = UDim2.new(0, 12, 0, 12), Position = UDim2.new(initPct, -6, 0.5, -6),
+        BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0
+    }, track)
+    AddCorner(thumb, 6)
+
+    local dragging = false
+    local function UpdateFromX(xPos)
+        local pct = math.clamp((xPos - track.AbsolutePosition.X) / math.max(track.AbsoluteSize.X, 1), 0, 1)
+        local rawVal = min + (max - min) * pct
+        local mult = 10 ^ decimals
+        local val = math.floor(rawVal * mult + 0.5) / mult
+        Config[configKey] = val
+        fill.Size = UDim2.new(pct, 0, 1, 0)
+        thumb.Position = UDim2.new(pct, -6, 0.5, -6)
+        valLabel.Text = string.format(fmt, val)
+        RefreshActiveList()
+        if callback then callback(val) end
+    end
+
+    track.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then
+            dragging = true
+            UpdateFromX(input.Position.X)
+        end
+    end)
+    AddConnection(UserInputService.InputChanged:Connect(function(input)
+        if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then UpdateFromX(input.Position.X) end
+    end))
+    AddConnection(UserInputService.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then dragging = false end
+    end))
+end
+
+local function AddActionButton(parent, label, btnText, callback)
+    if not MatchesSearch(label .. " " .. tostring(btnText or "")) then return nil end
+    local row = Create("Frame", { Size = UDim2.new(1, 0, 0, 32), BackgroundTransparency = 1 }, parent)
+    Create("TextLabel", {
+        Size = UDim2.new(0.60, 0, 1, 0), Position = UDim2.new(0, 4, 0, 0),
+        BackgroundTransparency = 1, Text = label, TextColor3 = Theme.TextPrimary,
+        Font = GetActiveFont(false), TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left
+    }, row)
+
+    local btn = Create("TextButton", {
+        Size = UDim2.new(0.37, 0, 0, 28), Position = UDim2.new(0.63, -4, 0.5, -14),
+        BackgroundColor3 = Theme.SidebarBg, Text = btnText, TextColor3 = Theme.Accent,
+        Font = GetActiveFont(true), TextSize = 11, AutoButtonColor = false
+    }, row)
+    AddCorner(btn, 6)
+    AddStroke(btn, Theme.Border, 1)
+
+    btn.MouseButton1Click:Connect(function()
+        PlayUiSound(1.05)
+        TrackRecent(label)
+        if callback then callback(btn) end
+    end)
+    return btn
+end
+
+local function BuildESPPreview(parent, cardSize, cardPos, titleText)
+    local _, card = CreateSectionCard(parent, titleText or "Live Character Preview", cardSize or UDim2.new(0.52, 0, 1, 0), cardPos or UDim2.new(0.48, 0, 0, 0))
+    local switchBg = Create("Frame", {
+        Size = UDim2.new(0, 114, 0, 22), Position = UDim2.new(1, -124, 0, 5), BackgroundColor3 = Theme.SidebarBg
+    }, card)
+    AddCorner(switchBg, 11)
+
+    local enemyPill = Create("TextButton", {
+        Size = UDim2.new(0.5, -2, 1, -4), Position = UDim2.new(0, 2, 0, 2),
+        BackgroundColor3 = Theme.Accent, Text = "Enemy", TextColor3 = Color3.new(1, 1, 1),
+        Font = Enum.Font.GothamBold, TextSize = 10, AutoButtonColor = false
+    }, switchBg)
+    AddCorner(enemyPill, 9)
+
+    local teamPill = Create("TextButton", {
+        Size = UDim2.new(0.5, -2, 1, -4), Position = UDim2.new(0.5, 0, 0, 2),
+        BackgroundTransparency = 1, Text = "Team", TextColor3 = Theme.TextSecondary,
+        Font = Enum.Font.GothamMedium, TextSize = 10, AutoButtonColor = false
+    }, switchBg)
+    AddCorner(teamPill, 9)
+
+    local stage = Create("Frame", {
+        Size = UDim2.new(1, -24, 1, -54), Position = UDim2.new(0, 12, 0, 42),
+        BackgroundColor3 = Color3.fromRGB(23, 20, 30), BorderSizePixel = 0, ClipsDescendants = true
+    }, card)
+    AddCorner(stage, 8)
+    AddStroke(stage, Theme.Border, 1)
+
+    local vp = Create("ViewportFrame", {
+        Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1,
+        Ambient = Color3.fromRGB(225, 220, 240), LightColor = Color3.fromRGB(255, 255, 255),
+        LightDirection = Vector3.new(-0.6, -0.8, -0.5), ZIndex = 2
+    }, stage)
+
+    local worldModel = Create("WorldModel", { Name = "PreviewWorld" }, vp)
+    local vpCam = Create("Camera", { FieldOfView = 32 }, vp)
+    vp.CurrentCamera = vpCam
+
+    local previewRig = nil
+    local rigAnchorPos = Vector3.new(0, 0, 0)
+
+    task.spawn(function()
+        local okRig, rig = pcall(function()
+            return Players:CreateHumanoidModelFromUserId(LocalPlayer.UserId)
+        end)
+        if not okRig or not rig then
+            if LocalPlayer.Character then
+                pcall(function() rig = LocalPlayer.Character:Clone() end)
+            end
+        end
+        if rig and worldModel and not Unloaded then
+            local hum = rig:FindFirstChildOfClass("Humanoid")
+            if hum then
+                hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+                hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+            end
+            for _, d in ipairs(rig:GetDescendants()) do
+                if d:IsA("BasePart") then
+                    d.Anchored = true
+                    d.CanCollide = false
+                elseif d:IsA("BillboardGui") or d:IsA("Script") or d:IsA("LocalScript") then
+                    d:Destroy()
+                end
+            end
+            rig:PivotTo(CFrame.new(rigAnchorPos))
+            rig.Parent = worldModel
+            local _, extSize = rig:GetBoundingBox()
+            local dist = math.max(extSize.Y * 1.95, 7.5)
+            vpCam.CFrame = CFrame.lookAt(
+                rigAnchorPos + Vector3.new(0, extSize.Y * 0.12, dist),
+                rigAnchorPos + Vector3.new(0, extSize.Y * 0.06, 0)
+            )
+            previewRig = rig
+        end
+    end)
+
+    local espFrame = Create("Frame", {
+        Size = UDim2.new(0, 168, 0, 286),
+        Position = UDim2.new(0.5, -84, 0.5, -143),
+        BackgroundTransparency = 1,
+        ZIndex = 4
+    }, stage)
+
+    local espNameLbl = Create("TextLabel", {
+        Size = UDim2.new(1.5, 0, 0, 20), Position = UDim2.new(-0.25, 0, 0, -24),
+        BackgroundTransparency = 1, Text = LocalPlayer.Name .. "  [95m]", TextColor3 = Config.NameColor,
+        Font = Enum.Font.GothamBold, TextSize = 12, ZIndex = 5
+    }, espFrame)
+
+    local espBox = Create("Frame", {
+        Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, ZIndex = 4
+    }, espFrame)
+    local boxStroke = AddStroke(espBox, Config.EnemyColor, Config.ESPBoxThickness)
+
+    enemyPill.MouseButton1Click:Connect(function()
+        Config.PreviewMode = "Enemy"
+        enemyPill.BackgroundTransparency = 0
+        enemyPill.BackgroundColor3 = Theme.Accent
+        enemyPill.TextColor3 = Color3.new(1, 1, 1)
+        teamPill.BackgroundTransparency = 1
+        teamPill.TextColor3 = Theme.TextSecondary
+    end)
+    teamPill.MouseButton1Click:Connect(function()
+        Config.PreviewMode = "Team"
+        teamPill.BackgroundTransparency = 0
+        teamPill.BackgroundColor3 = Theme.Accent
+        teamPill.TextColor3 = Color3.new(1, 1, 1)
+        enemyPill.BackgroundTransparency = 1
+        enemyPill.TextColor3 = Theme.TextSecondary
+    end)
+
+    AddConnection(RunService.RenderStepped:Connect(function()
+        if Unloaded or not ScreenGui or not ScreenGui.Parent or not Config.Authenticated or not stage.Visible then return end
+        if stage.AbsoluteSize.Y > 40 then
+            local h = math.clamp(stage.AbsoluteSize.Y * 0.76, 150, 380)
+            local w = math.floor(h * 0.58)
+            espFrame.Size = UDim2.new(0, w, 0, h)
+            espFrame.Position = UDim2.new(0.5, -math.floor(w / 2), 0.5, -math.floor(h / 2) + 8)
+        end
+        if previewRig then
+            local pHead = previewRig:FindFirstChild("Head")
+            if pHead then pHead.Transparency = Config.Headless and 1 or 0 end
+            local rLeg = previewRig:FindFirstChild("RightLowerLeg")
+            local rFoot = previewRig:FindFirstChild("RightFoot")
+            if rLeg then rLeg.Transparency = Config.KorbloxLeg and 1 or 0 end
+            if rFoot then rFoot.Transparency = Config.KorbloxLeg and 1 or 0 end
+        end
+        local activeCol = (Config.PreviewMode == "Enemy") and Config.EnemyColor or Config.TeamColor
+        espBox.Visible = Config.ESPEnabled and Config.ESPBox
+        boxStroke.Color = activeCol
+        boxStroke.Thickness = Config.ESPBoxThickness
+        espNameLbl.Visible = Config.ESPEnabled and Config.ESPName
+        espNameLbl.TextColor3 = Config.NameColor
+    end))
+end
+
+local function ApplyWalkSpeedState(enabled)
+    local char = LocalPlayer.Character
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    if not hum then return end
+    hum.WalkSpeed = enabled and Config.WalkSpeed or (Config.DefaultWalkSpeed or 16)
+end
+
+local function ApplyJumpPowerState(enabled)
+    local char = LocalPlayer.Character
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    if not hum then return end
+    hum.UseJumpPower = true
+    hum.JumpPower = enabled and Config.JumpPower or (Config.DefaultJumpPower or 50)
+end
+
+local function RestoreNoclipState()
+    local char = LocalPlayer.Character
+    if not char then return end
+    for _, part in ipairs(char:GetDescendants()) do
+        if part:IsA("BasePart") and part.Name ~= "HumanoidRootPart" then part.CanCollide = true end
+    end
+end
+
+local function RestoreHitboxState()
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr ~= LocalPlayer and plr.Character then
+            local hrp = plr.Character:FindFirstChild("HumanoidRootPart")
+            if hrp then
+                hrp.Size = Vector3.new(2, 2, 1)
+                hrp.Transparency = 1
+            end
+        end
+    end
+end
+
+local function ApplyPresetByName(presetName)
+    local p = SavedPresets[presetName]
+    if not p then return end
+    Config.ActivePresetName = presetName
+    for k, v in pairs(p) do Config[k] = v end
+    if Config.SpeedEnabled then ApplyWalkSpeedState(true) end
+    if Config.JumpPowerEnabled then ApplyJumpPowerState(true) end
+    RefreshActiveList()
+    RenderCurrentPage()
+end
+
+local TabMeta = {
+    Combat = { Desc = "Aimbot, hitboxes and combat controls", SubTabs = { "Aimbot", "Hitbox Expander" } },
+    Triggers = { Desc = "Triggerbot, auto-click and game event triggers", SubTabs = { "Triggerbot", "Event Triggers" } },
+    Vehicles = { Desc = "Car spawner, seat entry, boost and vehicle controls", SubTabs = { "Car Spawner", "Vehicle Tuning" } },
+    Visuals = { Desc = "ESP, chams, sky changer, spectate and smooth free-cam", SubTabs = { "Player ESP", "Sky & World", "Camera & Spectate" } },
+    Morph = { Desc = "Character morph presets, scale and appearance", SubTabs = { "Morph Presets", "Character Morph" } },
+    Misc = { Desc = "Movement modifiers, flight, noclip and utility", SubTabs = { "Movement", "Utility" } },
+    Skins = { Desc = "Character model preview, skin visuals and anti-aim", SubTabs = { "Character & Preview", "Anti-Aim" } },
+    Customize = { Desc = "Menu theme colors, cursor, blur, transparency and size", SubTabs = { "Menu Theme", "UI & Presets", "Info & Debug" } },
+    Premium = {
+        Desc = "PREMIUM — MARCYEZ Premium Wallbang, Badges & Turbo Admin",
+        SubTabs = { "Visuals Premium", "UI Premium", "Customization", "Dashboard Premium", "Exclusive", "Badges", "Admin Menu" }
+    }
+}
+
+RenderCurrentPage = function()
+    for _, c in ipairs(PageBody:GetChildren()) do c:Destroy() end
+    for _, c in ipairs(SubTabBar:GetChildren()) do
+        if c:IsA("TextButton") then c:Destroy() end
+    end
+
+    local meta = TabMeta[Config.ActiveTab]
+    HeaderTitle.Text = (Config.ActiveTab == "Premium") and "PREMIUM — MARCYEZ Premium & Turbo Admin" or Config.ActiveTab
+    HeaderDesc.Text = meta.Desc
+
+    for _, subName in ipairs(meta.SubTabs) do
+        local isSel = (Config.ActiveSubTab == subName)
+        local btn = Create("TextButton", {
+            Size = UDim2.new(0, math.max(#subName * 7.5 + 24, 96), 0, 26),
+            BackgroundColor3 = isSel and Theme.AccentDark or Color3.fromRGB(0, 0, 0),
+            BackgroundTransparency = isSel and 0.25 or 1,
+            Text = subName, TextColor3 = isSel and Theme.Accent or Theme.TextSecondary,
+            Font = isSel and GetActiveFont(true) or GetActiveFont(false),
+            TextSize = 11, AutoButtonColor = false
+        }, SubTabBar)
+        AddCorner(btn, 6)
+        if isSel then AddStroke(btn, Theme.Accent, 1) end
+        btn.MouseButton1Click:Connect(function()
+            PlayUiSound(1.0)
+            if subName == "Admin Menu" and not Config.AdminUnlocked then
+                AdminKeyOverlay.Visible = true
+                return
+            end
+            Config.ActiveSubTab = subName
+            RenderCurrentPage()
+        end)
+    end
+
+    if Config.ActiveTab == "Visuals" and Config.ActiveSubTab == "Player ESP" then
+        local gen = CreateSectionCard(PageBody, "General", UDim2.new(0.45, 0, 0.50, 0), UDim2.new(0, 0, 0, 0))
+        AddToggle(gen, "Player ESP", "Boxes and info drawn over players", "ESPEnabled")
+        AddToggle(gen, "Enemies", nil, "ESPEnemies", "EnemyColor")
+        AddToggle(gen, "Teammates", nil, "ESPTeammates", "TeamColor")
+        AddToggle(gen, "Box", "Rectangle around each player", "ESPBox")
+        AddSlider(gen, "Box thickness", 0.5, 4.0, 1, " px", "ESPBoxThickness")
+
+        local det = CreateSectionCard(PageBody, "Details", UDim2.new(0.45, 0, 0.47, 0), UDim2.new(0, 0, 0.53, 0))
+        AddToggle(det, "Health bar", nil, "ESPHealthBar")
+        AddToggle(det, "Armor bar", nil, "ESPArmorBar")
+        AddToggle(det, "Name", nil, "ESPName", "NameColor")
+        AddToggle(det, "Skeleton", nil, "ESPSkeleton", "SkeletonColor")
+        AddSlider(det, "Skeleton thickness", 0.5, 4.0, 1, " px", "ESPSkeletonThickness")
+        BuildESPPreview(PageBody, UDim2.new(0.52, 0, 1, 0), UDim2.new(0.48, 0, 0, 0), "ESP Preview (Your Character)")
+
+    elseif Config.ActiveTab == "Visuals" and Config.ActiveSubTab == "Sky & World" then
+        local skyCard = CreateSectionCard(PageBody, "Sky Changer & Atmosphere", UDim2.new(0.48, 0, 1, 0), UDim2.new(0, 0, 0, 0))
+        local skyOrder = { "Default", "Galaxy", "Sunset", "Midnight", "Crimson" }
+        AddActionButton(skyCard, "Sky Preset (" .. Config.SkyPreset .. ")", "Cycle Sky", function(btn)
+            local idx = 1
+            for i, name in ipairs(skyOrder) do
+                if name == Config.SkyPreset then idx = i break end
+            end
+            Config.SkyPreset = skyOrder[(idx % #skyOrder) + 1]
+            local lbl = btn.Parent:FindFirstChildOfClass("TextLabel")
+            if lbl then lbl.Text = "Sky Preset (" .. Config.SkyPreset .. ")" end
+            ApplySkyPreset()
+            RefreshActiveList()
+        end)
+        AddSlider(skyCard, "Clock time", 0, 24, 1, "h", "ClockTime", function(v) Lighting.ClockTime = v end)
+        AddToggle(skyCard, "Fullbright", "Remove dark shadows across map", "Fullbright", nil, function(state)
+            Lighting.GlobalShadows = not state
+            Lighting.Brightness = state and 2 or 1
+        end)
+        AddToggle(skyCard, "No fog", "Clear atmospheric fog", "NoFog", nil, function(state)
+            Lighting.FogEnd = state and 100000 or 1000
+        end)
+
+        local chamCard = CreateSectionCard(PageBody, "Chams & Camera FOV", UDim2.new(0.49, 0, 1, 0), UDim2.new(0.51, 0, 0, 0))
+        AddToggle(chamCard, "Enable Chams", "Highlight characters through walls", "ChamsEnabled", "ChamsOutlineColor")
+        AddSlider(chamCard, "Fill transparency", 0, 1, 2, "", "ChamsFillTransparency")
+        AddSlider(chamCard, "Field of view", 60, 120, 0, " deg", "CustomFOV", function(v)
+            if not Config.FreeCamEnabled then Camera.FieldOfView = v end
+        end)
+
+    elseif Config.ActiveTab == "Visuals" and Config.ActiveSubTab == "Camera & Spectate" then
+        local specCard = CreateSectionCard(PageBody, "Spectate Mode", UDim2.new(0.46, 0, 1, 0), UDim2.new(0, 0, 0, 0))
+        AddToggle(specCard, "Spectate mode", "Follow other players with camera", "SpectateEnabled", nil, function(state)
+            SetSpectateState(state, 0)
+            RefreshActiveList()
+        end)
+        AddActionButton(specCard, "Previous player", "Prev (<)", function()
+            SetSpectateState(true, -1)
+            RefreshActiveList()
+        end)
+        AddActionButton(specCard, "Next player", "Next (>)", function()
+            SetSpectateState(true, 1)
+            RefreshActiveList()
+        end)
+
+        local fcCard = CreateSectionCard(PageBody, "Smooth Free-Cam & Spawn", UDim2.new(0.51, 0, 1, 0), UDim2.new(0.49, 0, 0, 0))
+        AddToggle(fcCard, "Smooth Free-cam", "WASD + Q/E + Right-Drag + Spawn bar", "FreeCamEnabled", nil, function(state)
+            SetFreeCamState(state)
+            RefreshActiveList()
+        end)
+        AddSlider(fcCard, "Free-cam speed", 10, 180, 0, "", "FreeCamSpeed")
+        AddSlider(fcCard, "Camera smoothness", 3, 24, 1, "x", "FreeCamSmoothness")
+        AddSlider(fcCard, "Mouse sensitivity", 0.05, 1.0, 2, "", "FreeCamSensitivity")
+        AddActionButton(fcCard, "Spawn point", "Set Spawn", function(btn)
+            if Config.FreeCamEnabled then
+                Config.SavedSpawnCFrame = CFrame.new(FreeCamSmoothPos) * CFrame.fromEulerAnglesYXZ(FreeCamSmoothPitch, FreeCamSmoothYaw, 0)
+            else
+                local root = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+                if root then Config.SavedSpawnCFrame = root.CFrame end
+            end
+            btn.Text = "Saved " .. Emoji.Check
+            task.delay(1, function() if btn then btn.Text = "Set Spawn" end end)
+        end)
+        AddActionButton(fcCard, "Teleport to saved point", "TP Spawn", function()
+            if Config.SavedSpawnCFrame then
+                local root = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+                if root then
+                    root.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
+                    root.CFrame = Config.SavedSpawnCFrame + Vector3.new(0, 2, 0)
+                end
+                if Config.FreeCamEnabled then
+                    local dest = Config.SavedSpawnCFrame.Position + Vector3.new(0, 2, 0)
+                    FreeCamPos = dest
+                    FreeCamSmoothPos = dest
+                    FreeCamVelocity = Vector3.new(0, 0, 0)
+                end
+            end
+        end)
+
+    elseif Config.ActiveTab == "Morph" then
+        local mCard = CreateSectionCard(PageBody, "Character Morph (" .. Config.ActiveMorph .. ")", UDim2.new(0.48, 0, 1, 0), UDim2.new(0, 0, 0, 0))
+        for _, mName in ipairs({ "None", "Titan", "Mini", "Ghost", "Neon" }) do
+            AddActionButton(mCard, "Morph: " .. mName, "Apply", function(btn)
+                ApplyMorphPreset(mName)
+                RefreshActiveList()
+                btn.Text = "Active " .. Emoji.Check
+                task.delay(0.8, function() if btn then btn.Text = "Apply" end end)
+            end)
+        end
+        BuildESPPreview(PageBody, UDim2.new(0.49, 0, 1, 0), UDim2.new(0.51, 0, 0, 0), "Morph & Character Preview")
+
+    elseif Config.ActiveTab == "Customize" then
+        if Config.ActiveSubTab == "Menu Theme" then
+            local thCard = CreateSectionCard(PageBody, "Theme, Cursor & Blur", UDim2.new(0.48, 0, 1, 0), UDim2.new(0, 0, 0, 0))
+            local curPreset = AccentPresets[Config.AccentPresetIndex] or AccentPresets[1]
+            AddActionButton(thCard, "Accent: " .. curPreset.Name, "Cycle Theme", function()
+                Config.AccentPresetIndex = (Config.AccentPresetIndex % #AccentPresets) + 1
+                ApplyMenuCustomization()
+                RenderCurrentPage()
+            end)
+            AddSlider(thCard, "Menu transparency", 0, 0.55, 2, "", "MenuTransparency", ApplyMenuCustomization)
+            AddToggle(thCard, "Custom Cursor", "Follow pointer with accent cursor", "CustomCursorEnabled", nil, function(st)
+                CustomCursorFrame.Visible = st and Config.Authenticated
+            end)
+            AddToggle(thCard, "Blur Effect", "Lighting blur behind menu", "BlurEffectEnabled", nil, ApplyMenuCustomization)
+            AddToggle(thCard, "Auto Save", "Save active config changes automatically", "AutoSaveEnabled")
+
+            local szCard = CreateSectionCard(PageBody, "Window Scale & Fonts", UDim2.new(0.49, 0, 1, 0), UDim2.new(0.51, 0, 0, 0))
+            local scales = { "Large", "XL", "Mega" }
+            AddActionButton(szCard, "Window Size: " .. Config.MenuScalePreset, "Cycle Size", function()
+                local idx = 1
+                for i, s in ipairs(scales) do
+                    if s == Config.MenuScalePreset then idx = i break end
+                end
+                Config.MenuScalePreset = scales[(idx % #scales) + 1]
+                ApplyMenuCustomization()
+                RenderCurrentPage()
+            end)
+            local fp = FontPresets[Config.FontPresetIndex] or FontPresets[1]
+            AddActionButton(szCard, "Font: " .. fp.Name, "Cycle Font", function()
+                Config.FontPresetIndex = (Config.FontPresetIndex % #FontPresets) + 1
+                RenderCurrentPage()
+            end)
+            AddActionButton(szCard, "Reset all settings to default", "Reset Default", function(btn)
+                ApplyPresetByName("Legit")
+                Config.ActivePresetName = "Default"
+                btn.Text = "Reset " .. Emoji.Check
+                task.delay(0.9, function() if btn then btn.Text = "Reset Default" end end)
+            end)
+        elseif Config.ActiveSubTab == "UI & Presets" then
+            local pCard = CreateSectionCard(PageBody, "Preset Manager & Config", UDim2.new(0.48, 0, 1, 0), UDim2.new(0, 0, 0, 0))
+            AddActionButton(pCard, "Preset: Legit", "Load", function() ApplyPresetByName("Legit") end)
+            AddActionButton(pCard, "Preset: Rage", "Load", function() ApplyPresetByName("Rage") end)
+            AddActionButton(pCard, "Preset: Cruise", "Load", function() ApplyPresetByName("Cruise") end)
+            AddActionButton(pCard, "Export current config to clipboard", "Export", function(btn)
+                local raw = string.format("WalkSpeed=%s|JumpPower=%s|FOV=%s|Preset=%s",
+                    tostring(Config.WalkSpeed), tostring(Config.JumpPower), tostring(Config.CustomFOV), tostring(Config.ActivePresetName))
+                Config.ConfigExportBuffer = raw
+                if type(setclipboard) == "function" then pcall(setclipboard, raw) end
+                btn.Text = "Exported " .. Emoji.Check
+                task.delay(1, function() if btn then btn.Text = "Export" end end)
+            end)
+            AddActionButton(pCard, "Import config from buffer", "Import", function(btn)
+                local ws = string.match(Config.ConfigExportBuffer, "WalkSpeed=([%d%.]+)")
+                local jp = string.match(Config.ConfigExportBuffer, "JumpPower=([%d%.]+)")
+                if tonumber(ws) then Config.WalkSpeed = tonumber(ws) end
+                if tonumber(jp) then Config.JumpPower = tonumber(jp) end
+                btn.Text = "Imported " .. Emoji.Check
+                task.delay(1, function() if btn then btn.Text = "Import" end end)
+            end)
+
+            local favCard = CreateSectionCard(PageBody, "Favorites & Recently Used", UDim2.new(0.49, 0, 1, 0), UDim2.new(0.51, 0, 0, 0))
+            AddActionButton(favCard, "Pin current tab to Favorites", "Star Tab", function(btn)
+                Favorites[Config.ActiveTab] = true
+                btn.Text = "Pinned " .. Emoji.Check
+                task.delay(0.9, function() if btn then btn.Text = "Star Tab" end end)
+            end)
+            local recentStr = (#RecentlyUsed > 0) and table.concat(RecentlyUsed, ", ") or "None yet"
+            AddActionButton(favCard, "Recent: " .. string.sub(recentStr, 1, 44), "Clear", function()
+                RecentlyUsed = {}
+                RenderCurrentPage()
+            end)
+        else
+            local infoCard = CreateSectionCard(PageBody, "Build & Session Info", UDim2.new(0.48, 0, 1, 0), UDim2.new(0, 0, 0, 0))
+            AddActionButton(infoCard, "Build: " .. BUILD_VERSION .. " (" .. LAST_UPDATED .. ")", "Credits", function(btn)
+                btn.Text = DEV_CREDITS
+                task.delay(1.2, function() if btn then btn.Text = "Credits" end end)
+            end)
+            local elapsedSec = math.floor(os.clock() - SessionStartClock)
+            AddActionButton(infoCard, string.format("ID:%s | FPS:%d | Time:%ds", tostring(LocalPlayer.UserId), LastMeasuredFPS, elapsedSec), "Refresh", function()
+                RenderCurrentPage()
+            end)
+
+            local dbgCard = CreateSectionCard(PageBody, "Debug Console & Error Logger", UDim2.new(0.49, 0, 1, 0), UDim2.new(0.51, 0, 0, 0))
+            local lastDbg = DebugLogs[1] or "Ready"
+            local lastErr = ErrorLogs[1] or "No errors logged"
+            AddActionButton(dbgCard, "Debug: " .. string.sub(lastDbg, 1, 42), "Log Test", function()
+                PushDebug("Manual debug ping")
+                RenderCurrentPage()
+            end)
+            AddActionButton(dbgCard, "Errors (" .. tostring(#ErrorLogs) .. "): " .. string.sub(lastErr, 1, 34), "Clear Err", function()
+                ErrorLogs = {}
+                RenderCurrentPage()
+            end)
+        end
+
+    elseif Config.ActiveTab == "Premium" then
+        if not Config.PremiumUnlocked then
+            local lockCard = CreateSectionCard(PageBody, Emoji.Premium .. " PREMIUM — MARCYEZ Premium Features (Locked)", UDim2.new(1, 0, 1, 0), UDim2.new(0, 0, 0, 0))
+            AddActionButton(lockCard, "Enter your Premium key (request on Discord: " .. DISCORD_SHORT .. ")", "Enter Key", function()
+                PremiumKeyOverlay.Visible = true
+            end)
+            AddActionButton(lockCard, "Copy Discord invite (" .. DISCORD_SHORT .. ") to request keys", "Discord", function(btn)
+                CopyDiscordInviteToClipboard(nil)
+                btn.Text = "Copied " .. Emoji.Check
+                task.delay(1, function() if btn then btn.Text = "Discord" end end)
+            end)
+        elseif Config.ActiveSubTab == "Visuals Premium" then
+            local vpCard = CreateSectionCard(PageBody, "Visuals, Wallbang & Combat Premium", UDim2.new(0.49, 0, 1, 0), UDim2.new(0, 0, 0, 0))
+            AddToggle(vpCard, "Premium Wallbang", "Eliminate aimed target even through 10+ walls", "PremiumWallbang")
+            AddToggle(vpCard, "Premium Tracers", "Lines drawn from screen bottom to targets", "PremiumTracers")
+            AddToggle(vpCard, "Premium ESP", "Enhanced enemy ESP & telemetry", "PremiumESP")
+            AddToggle(vpCard, "Premium Chams", "Accent wall-highlight on enemies", "PremiumChams")
+            AddToggle(vpCard, "Premium Auto-Lock", "Stronger right-click target lock", "PremiumAutoLock")
+            AddToggle(vpCard, "Premium Rapid Trigger", "Fast auto-fire trigger cadence", "PremiumRapidTrigger")
+            AddToggle(vpCard, "Car Anti-Grav", "Low-gravity lift while driving", "CarAntiGrav")
+            AddToggle(vpCard, "Advanced Skeleton ESP", "Multi-bone skeletal overlay", "AdvancedSkeletonESP")
+            AddToggle(vpCard, "Custom ESP Gradients", "Violet-to-blue gradient ESP tones", "CustomESPGradients")
+            AddToggle(vpCard, "Premium Health Bar", "Smooth HP bar with telemetry", "PremiumHealthBar")
+            AddToggle(vpCard, "Animated ESP", "Dynamic pulse ESP highlight", "AnimatedESP")
+            AddToggle(vpCard, "Glow Effects", "Outer neon glow highlights", "GlowEffects")
+            AddToggle(vpCard, "Custom Name Tags", "Distance & HP target tags", "CustomNameTags")
+            BuildESPPreview(PageBody, UDim2.new(0.49, 0, 1, 0), UDim2.new(0.51, 0, 0, 0), "Advanced ESP Preview")
+        elseif Config.ActiveSubTab == "UI Premium" then
+            local uipCard = CreateSectionCard(PageBody, "UI Premium", UDim2.new(0.49, 0, 1, 0), UDim2.new(0, 0, 0, 0))
+            AddToggle(uipCard, "Premium Purple/Blue Themes", "Signature violet & cyan palette", "PremiumPurpleBlueThemes", nil, function(st)
+                if st then
+                    Config.AccentPresetIndex = 1
+                    ApplyMenuCustomization()
+                end
+            end)
+            AddToggle(uipCard, "Animated Menu Transitions", "Smooth tweened panel states", "AnimatedMenuTransitions")
+            AddToggle(uipCard, "Custom Menu Background", "Enhanced backdrop styling", "CustomMenuBackground")
+            AddToggle(uipCard, "Neon Effects Editor", "Glowing border & edge accents", "NeonEffectsEditor", nil, function(st)
+                Config.NeonBorderEnabled = st
+                ApplyMenuCustomization()
+            end)
+            AddToggle(uipCard, "Premium Fonts", "Crisp typography switching", "PremiumFonts", nil, function(st)
+                Config.FontPresetIndex = st and 3 or 1
+                RenderCurrentPage()
+            end)
+            AddToggle(uipCard, "Custom UI Sounds", "Interactive click & unlock audio", "CustomUISounds", nil, function(st)
+                Config.SoundEffectsEnabled = st
+            end)
+            AddToggle(uipCard, "Advanced Cursor Styles", "Custom pointer indicator", "AdvancedCursorStyles", nil, function(st)
+                Config.CustomCursorEnabled = st
+                CustomCursorFrame.Visible = st and Config.Authenticated
+            end)
+            local uipRight = CreateSectionCard(PageBody, "UI Premium Quick Actions", UDim2.new(0.49, 0, 1, 0), UDim2.new(0.51, 0, 0, 0))
+            AddActionButton(uipRight, "Re-apply PREMIUM Logo Emblem", "Refresh Logo", function(btn)
+                RefreshAllBrandLogos()
+                btn.Text = "Updated " .. Emoji.Check
+                task.delay(0.9, function() if btn then btn.Text = "Refresh Logo" end end)
+            end)
+        elseif Config.ActiveSubTab == "Customization" then
+            local custCard = CreateSectionCard(PageBody, "Customization", UDim2.new(0.49, 0, 1, 0), UDim2.new(0, 0, 0, 0))
+            AddToggle(custCard, "Unlimited Config Presets", "Save & switch unlimited profiles", "UnlimitedConfigPresets")
+            AddToggle(custCard, "Custom Config Profiles", "Dedicated profile slots", "CustomConfigProfiles")
+            AddToggle(custCard, "Advanced Keybind Manager", "Quick bind inspection & control", "AdvancedKeybindManager")
+            AddToggle(custCard, "Custom Crosshair Designer", "Center reticle assist overlay", "CustomCrosshairDesigner")
+            AddToggle(custCard, "Custom HUD Editor", "Adjustable overlay elements", "CustomHUDEditor")
+            AddToggle(custCard, "Personal Layout Editor", "Tailored menu scale & layout", "PersonalLayoutEditor")
+            local custRight = CreateSectionCard(PageBody, "Config Profiles & Actions", UDim2.new(0.49, 0, 1, 0), UDim2.new(0.51, 0, 0, 0))
+            AddActionButton(custRight, "Load Legit Profile", "Apply Legit", function() ApplyPresetByName("Legit") end)
+            AddActionButton(custRight, "Load Rage Profile", "Apply Rage", function() ApplyPresetByName("Rage") end)
+            AddActionButton(custRight, "Load Cruise Profile", "Apply Cruise", function() ApplyPresetByName("Cruise") end)
+        elseif Config.ActiveSubTab == "Dashboard Premium" then
+            local dashCard = CreateSectionCard(PageBody, "Dashboard Premium", UDim2.new(0.49, 0, 1, 0), UDim2.new(0, 0, 0, 0))
+            AddToggle(dashCard, "Advanced Statistics", "Live active & session telemetry", "AdvancedStatistics")
+            AddToggle(dashCard, "Session History", "Chronological action log", "SessionHistory")
+            AddToggle(dashCard, "Performance Monitor", "Real-time frame & uptime monitor", "PerformanceMonitor")
+            AddToggle(dashCard, "Feature Usage Overview", "Track active toggles & presets", "FeatureUsageOverview")
+            AddToggle(dashCard, "Custom Dashboard Widgets", "Expanded metric cards", "CustomDashboardWidgets")
+
+            local statCard = CreateSectionCard(PageBody, "Live Telemetry & Session History", UDim2.new(0.49, 0, 1, 0), UDim2.new(0.51, 0, 0, 0))
+            local upSec = math.floor(os.clock() - SessionStartClock)
+            AddActionButton(statCard, string.format("FPS: %d | Uptime: %ds | Active: %d", LastMeasuredFPS, upSec, CountActiveFeatures()), "Refresh", function()
+                RenderCurrentPage()
+            end)
+            local histText = SessionHistoryLog[1] or "No history yet"
+            AddActionButton(statCard, "History: " .. string.sub(histText, 1, 46), "View Log", function(btn)
+                btn.Text = tostring(#SessionHistoryLog) .. " Entries"
+                task.delay(1, function() if btn then btn.Text = "View Log" end end)
+            end)
+        elseif Config.ActiveSubTab == "Exclusive" then
+            local exCard = CreateSectionCard(PageBody, "Exclusive", UDim2.new(0.49, 0, 1, 0), UDim2.new(0, 0, 0, 0))
+            AddToggle(exCard, "MARCYEZ VIP Badge", "Animated VIP tag above head on claim", "MarcyezVIPBadge", nil, function(st)
+                if st and Config.PremiumUnlocked and Config.SelectedBadge == "None" then
+                    Config.SelectedBadge = "VIP"
+                elseif not st and Config.SelectedBadge == "VIP" then
+                    Config.SelectedBadge = "None"
+                end
+                UpdateOverheadBadge()
+                RefreshActiveList()
+            end)
+            AddToggle(exCard, "Exclusive Themes", "Premium violet/blue accent lock", "ExclusiveThemes")
+            AddToggle(exCard, "Premium Loading Screen", "Enhanced boot sequence styling", "PremiumLoadingScreen")
+            AddToggle(exCard, "Special Animations", "Smooth UI micro-animations", "SpecialAnimations")
+            AddToggle(exCard, "Premium Profile Frame", "Framed player & session header", "PremiumProfileFrame")
+            AddToggle(exCard, "Early Access Features", "Enable upcoming experimental modules", "EarlyAccessFeatures")
+
+            local exRight = CreateSectionCard(PageBody, "Admin Access & VIP Status", UDim2.new(0.49, 0, 1, 0), UDim2.new(0.51, 0, 0, 0))
+            AddActionButton(exRight, "Admin Menu Status: " .. (Config.AdminUnlocked and "Unlocked" or "Locked"), Config.AdminUnlocked and "Open Admin" or "Enter Code", function()
+                if Config.AdminUnlocked then
+                    Config.ActiveSubTab = "Admin Menu"
+                    RenderCurrentPage()
+                else
+                    AdminKeyOverlay.Visible = true
+                end
+            end)
+            AddActionButton(exRight, "Badge Room: Active (" .. Config.SelectedBadge .. ")", "Open Badges", function()
+                Config.ActiveSubTab = "Badges"
+                RenderCurrentPage()
+            end)
+        elseif Config.ActiveSubTab == "Badges" then
+            local bCard = CreateSectionCard(PageBody, "Turbo Badges Room (Active: " .. Config.SelectedBadge .. ")", UDim2.new(0.52, 0, 1, 0), UDim2.new(0, 0, 0, 0))
+            AddActionButton(bCard, "Turn off overhead badge", "Clear Tag", function()
+                Config.SelectedBadge = "None"
+                UpdateOverheadBadge()
+                RefreshActiveList()
+                RenderCurrentPage()
+            end)
+            local badgeOrder = { "VIP", "Premium", "Legend", "Admin", "Owner", "Developer", "God" }
+            for _, bKey in ipairs(badgeOrder) do
+                local info = BadgeCatalog[bKey]
+                local unlocked = (info.Req == "Admin" and Config.AdminUnlocked) or (info.Req == "Premium" and Config.PremiumUnlocked)
+                local tagStatus = (Config.SelectedBadge == bKey) and "Equipped" or (unlocked and ("Equip " .. bKey) or ("Lock (" .. info.Req .. ")"))
+                AddActionButton(bCard, info.Title .. " — " .. info.Sub, tagStatus, function(btn)
+                    if not unlocked then
+                        if info.Req == "Admin" then
+                            AdminKeyOverlay.Visible = true
+                        else
+                            btn.Text = "Need Prem"
+                            task.delay(0.9, function() if btn then btn.Text = tagStatus end end)
+                        end
+                        return
+                    end
+                    Config.SelectedBadge = bKey
+                    UpdateOverheadBadge()
+                    RefreshActiveList()
+                    RenderCurrentPage()
+                end)
+            end
+
+            local bStyle = CreateSectionCard(PageBody, "Badge Effects & Customization", UDim2.new(0.45, 0, 1, 0), UDim2.new(0.55, 0, 0, 0))
+            AddToggle(bStyle, "Rainbow RGB Cycle", "Smooth animated rainbow gradient", "BadgeRainbowMode")
+            AddToggle(bStyle, "Pulse Glow Border", "Animated glowing outline pulse", "BadgePulseGlow")
+            AddToggle(bStyle, "Show Rank Subtitle", "Displays rank role under title", "BadgeShowSubtitle", nil, function()
+                UpdateOverheadBadge()
+            end)
+            AddSlider(bStyle, "Badge Scale", 0.75, 1.5, 2, "x", "BadgeScale", function()
+                UpdateOverheadBadge()
+            end)
+        elseif Config.ActiveSubTab == "Admin Menu" then
+            if not Config.AdminUnlocked then
+                local aLock = CreateSectionCard(PageBody, Emoji.Shield .. " Turbo Admin Menu Locked", UDim2.new(1, 0, 1, 0), UDim2.new(0, 0, 0, 0))
+                AddActionButton(aLock, "Enter Admin key (request on Discord: " .. DISCORD_SHORT .. ")", "Enter Code", function()
+                    AdminKeyOverlay.Visible = true
+                end)
+            else
+                local targetObj = GetAdminTargetPlayer()
+                local admLeft = CreateSectionCard(PageBody, "Target & Movement Lock — " .. targetObj.Name, UDim2.new(0.49, 0, 1, 0), UDim2.new(0, 0, 0, 0))
+                AddActionButton(admLeft, "Target Player: " .. targetObj.Name, "Next Player", function()
+                    CycleAdminTargetPlayer()
+                    RenderCurrentPage()
+                end)
+                AddActionButton(admLeft, "Bring target once in front of you", "Bring Now", function(btn)
+                    local _, st = ExecuteAdminAction("Bring")
+                    btn.Text = st
+                    task.delay(1, function() if btn then btn.Text = "Bring Now" end end)
+                end)
+                AddToggle(admLeft, "Loop Bring Target", "Continuously locks target in front of you", "AdminLoopBring")
+                AddToggle(admLeft, "Loop Bring ALL Players", "Pulls every player in front of you", "AdminBringAllLoop")
+                AddActionButton(admLeft, "Bring all players once", "Bring All", function(btn)
+                    local _, st = ExecuteAdminAction("BringAll")
+                    btn.Text = st
+                    task.delay(1, function() if btn then btn.Text = "Bring All" end end)
+                end)
+                AddToggle(admLeft, "Orbit Around Target", "Circles your character around target", "AdminOrbitTarget")
+                AddSlider(admLeft, "Orbit Radius", 3, 25, 0, " studs", "AdminOrbitRadius")
+                AddToggle(admLeft, "Fling Target (Touch Spin)", "High-velocity spin fling on target", "AdminFlingActive")
+
+                local admRight = CreateSectionCard(PageBody, "Moderation, Kick/Ban & Teleport", UDim2.new(0.49, 0, 1, 0), UDim2.new(0.51, 0, 0, 0))
+                AddActionButton(admRight, "Kick target (Remote + Client Hide)", "Kick", function(btn)
+                    local _, st = ExecuteAdminAction("Kick")
+                    btn.Text = st
+                    task.delay(1.1, function() if btn then btn.Text = "Kick" end end)
+                end)
+                AddActionButton(admRight, "Ban target (Remote + Blacklist)", "Ban", function(btn)
+                    local _, st = ExecuteAdminAction("Ban")
+                    btn.Text = st
+                    task.delay(1.1, function() if btn then btn.Text = "Ban" end end)
+                end)
+                AddActionButton(admRight, "Clear all Client Bans / Unhide", "Unban All", function(btn)
+                    local _, st = ExecuteAdminAction("UnbanAll")
+                    btn.Text = st
+                    task.delay(1.1, function() if btn then btn.Text = "Unban All" end end)
+                end)
+                AddActionButton(admRight, "Teleport to target", "Goto", function(btn)
+                    local _, st = ExecuteAdminAction("Goto")
+                    btn.Text = st
+                    task.delay(1, function() if btn then btn.Text = "Goto" end end)
+                end)
+                AddActionButton(admRight, "Freeze / Unfreeze target root", "Freeze", function(btn)
+                    local _, st = ExecuteAdminAction("Freeze")
+                    btn.Text = st
+                    task.delay(1, function() if btn then btn.Text = "Freeze" end end)
+                end)
+                AddActionButton(admRight, "Heal target to MaxHealth", "Heal", function(btn)
+                    local _, st = ExecuteAdminAction("Heal")
+                    btn.Text = st
+                    task.delay(1, function() if btn then btn.Text = "Heal" end end)
+                end)
+                AddActionButton(admRight, "Kill / Reset target", "Kill", function(btn)
+                    local _, st = ExecuteAdminAction("Kill")
+                    btn.Text = st
+                    task.delay(1, function() if btn then btn.Text = "Kill" end end)
+                end)
+            end
+        end
+
+    elseif Config.ActiveTab == "Combat" then
+        if Config.ActiveSubTab == "Aimbot" then
+            local mainAim = CreateSectionCard(PageBody, "Aimbot Settings", UDim2.new(0.48, 0, 1, 0), UDim2.new(0, 0, 0, 0))
+            AddToggle(mainAim, "Enable Aimbot", "Hold Right-Click to lock target", "AimbotEnabled")
+            AddToggle(mainAim, "Team check", "Ignore teammates", "AimbotTeamCheck")
+            AddToggle(mainAim, "Wall check", "Require clear line of sight", "AimbotWallCheck")
+            AddToggle(mainAim, "Draw FOV circle", "Show aimbot radius", "ShowFOVCircle")
+
+            local tuning = CreateSectionCard(PageBody, "Targeting & Smoothing", UDim2.new(0.49, 0, 1, 0), UDim2.new(0.51, 0, 0, 0))
+            AddSlider(tuning, "FOV radius", 30, 500, 0, " px", "AimbotFOV")
+            AddSlider(tuning, "Smoothness", 0.05, 1.0, 2, "", "AimbotSmoothness")
+            AddActionButton(tuning, "Aim part (" .. Config.AimbotPart .. ")", "Swap Part", function(btn)
+                Config.AimbotPart = (Config.AimbotPart == "Head") and "HumanoidRootPart" or "Head"
+                local lbl = btn.Parent:FindFirstChildOfClass("TextLabel")
+                if lbl then lbl.Text = "Aim part (" .. Config.AimbotPart .. ")" end
+            end)
+        else
+            local hbox = CreateSectionCard(PageBody, "Hitbox Expander", UDim2.new(0.49, 0, 1, 0), UDim2.new(0, 0, 0, 0))
+            AddToggle(hbox, "Expand enemy hitboxes", "Scales enemy HumanoidRootPart", "SilentAimHitbox", nil, function(state)
+                if not state then RestoreHitboxState() end
+            end)
+            AddSlider(hbox, "Hitbox scale", 2, 20, 1, " studs", "HitboxSize")
+        end
+
+    elseif Config.ActiveTab == "Triggers" then
+        if Config.ActiveSubTab == "Triggerbot" then
+            local trigCard = CreateSectionCard(PageBody, "Auto-Fire Trigger", UDim2.new(0.48, 0, 1, 0), UDim2.new(0, 0, 0, 0))
+            AddToggle(trigCard, "Enable Triggerbot", "Auto-fires when crosshair hits enemy", "TriggerbotEnabled")
+            AddToggle(trigCard, "Team check", "Do not trigger on teammates", "TriggerTeamCheck")
+            AddToggle(trigCard, "Double-tap burst", "Extra click on trigger hit", "AutoFireBurst")
+            AddSlider(trigCard, "Trigger cooldown", 0.01, 0.5, 2, "s", "TriggerDelay")
+        else
+            local evCard = CreateSectionCard(PageBody, "Proximity & Trigger Scanner", UDim2.new(0.52, 0, 1, 0), UDim2.new(0, 0, 0, 0))
+            AddActionButton(evCard, "Scan nearby ProximityPrompts", "Fire Nearest", function(btn)
+                local root = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+                if not root then return end
+                local fired = 0
+                for _, d in ipairs(Workspace:GetDescendants()) do
+                    if d:IsA("ProximityPrompt") and d.Enabled then
+                        local p = d.Parent
+                        local pos = p and (p:IsA("BasePart") and p.Position or (p:IsA("Model") and p:GetPivot().Position))
+                        if pos and (pos - root.Position).Magnitude <= (d.MaxActivationDistance + 8) then
+                            pcall(function() fireproximityprompt(d) end)
+                            fired = fired + 1
+                        end
+                    end
+                end
+                btn.Text = "Fired (" .. tostring(fired) .. ")"
+                task.delay(1, function() if btn then btn.Text = "Fire Nearest" end end)
+            end)
+            AddActionButton(evCard, "Trigger nearby ClickDetectors", "Click Nearest", function(btn)
+                local root = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+                if not root then return end
+                local clicked = 0
+                for _, d in ipairs(Workspace:GetDescendants()) do
+                    if d:IsA("ClickDetector") and d.Parent and d.Parent:IsA("BasePart") then
+                        if (d.Parent.Position - root.Position).Magnitude <= (d.MaxActivationDistance + 8) then
+                            pcall(function() fireclickdetector(d) end)
+                            clicked = clicked + 1
+                        end
+                    end
+                end
+                btn.Text = "Clicked (" .. tostring(clicked) .. ")"
+                task.delay(1, function() if btn then btn.Text = "Click Nearest" end end)
+            end)
+        end
+
+    elseif Config.ActiveTab == "Vehicles" then
+        if Config.ActiveSubTab == "Car Spawner" then
+            local spCard = CreateSectionCard(PageBody, "Car Spawner", UDim2.new(0.50, 0, 1, 0), UDim2.new(0, 0, 0, 0))
+            local candidates = FindVehicleCandidates()
+            local cycleList = { "Auto Detect" }
+            for _, n in ipairs(candidates) do table.insert(cycleList, n) end
+
+            AddActionButton(spCard, "Vehicle: " .. Config.SelectedVehicleName, "Cycle Car", function(btn)
+                local idx = 1
+                for i, v in ipairs(cycleList) do
+                    if v == Config.SelectedVehicleName then idx = i break end
+                end
+                Config.SelectedVehicleName = cycleList[(idx % #cycleList) + 1]
+                local lbl = btn.Parent:FindFirstChildOfClass("TextLabel")
+                if lbl then lbl.Text = "Vehicle: " .. Config.SelectedVehicleName end
+            end)
+            AddSlider(spCard, "Spawn distance", 4, 24, 0, " studs", "CarSpawnDistance")
+            AddActionButton(spCard, "Spawn vehicle in front", "Spawn Car", function(btn)
+                local _, msg = SpawnVehicleNearPlayer(false)
+                btn.Text = msg
+                task.delay(1.2, function() if btn then btn.Text = "Spawn Car" end end)
+            end)
+            AddActionButton(spCard, "Spawn & sit in driver seat", "Spawn & Sit", function(btn)
+                local _, msg = SpawnVehicleNearPlayer(true)
+                btn.Text = msg
+                task.delay(1.2, function() if btn then btn.Text = "Spawn & Sit" end end)
+            end)
+        else
+            local tuneCard = CreateSectionCard(PageBody, "Driving Physics", UDim2.new(0.49, 0, 1, 0), UDim2.new(0, 0, 0, 0))
+            AddToggle(tuneCard, "Car Speed Boost (W)", "Forward velocity boost while seated", "CarBoostEnabled")
+            AddSlider(tuneCard, "Boost speed", 35, 260, 0, "", "CarBoostSpeed")
+            AddToggle(tuneCard, "Car Noclip", "Disable collisions on vehicle parts", "CarNoclip")
+        end
+
+    elseif Config.ActiveTab == "Misc" then
+        local move = CreateSectionCard(PageBody, "Movement", UDim2.new(0.48, 0, 1, 0), UDim2.new(0, 0, 0, 0))
+        AddToggle(move, "Custom WalkSpeed", "Override & restore walk speed", "SpeedEnabled", nil, ApplyWalkSpeedState)
+        AddSlider(move, "WalkSpeed value", 16, 150, 0, "", "WalkSpeed", function()
+            if Config.SpeedEnabled then ApplyWalkSpeedState(true) end
+        end)
+        AddToggle(move, "Custom JumpPower", "Override & restore jump height", "JumpPowerEnabled", nil, ApplyJumpPowerState)
+        AddSlider(move, "JumpPower value", 50, 250, 0, "", "JumpPower", function()
+            if Config.JumpPowerEnabled then ApplyJumpPowerState(true) end
+        end)
+        AddToggle(move, "Bunnyhop", "Auto-jump on Space", "Bunnyhop")
+        AddToggle(move, "Infinite jump", "Mid-air jumps", "InfiniteJump")
+
+        local phys = CreateSectionCard(PageBody, "Physics & Traversal", UDim2.new(0.49, 0, 1, 0), UDim2.new(0.51, 0, 0, 0))
+        AddToggle(phys, "Noclip", "Walk through solid parts", "Noclip", nil, function(state)
+            if not state then RestoreNoclipState() end
+        end)
+        AddToggle(phys, "Flight (WASD + Space/Shift)", "Free-flight velocity", "FlyEnabled", nil, function(state)
+            if not state then
+                local root = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+                if root then root.AssemblyLinearVelocity = Vector3.new(0, 0, 0) end
+            end
+        end)
+        AddSlider(phys, "Flight speed", 20, 200, 0, "", "FlySpeed")
+
+    elseif Config.ActiveTab == "Skins" then
+        local charCard = CreateSectionCard(PageBody, "Skin & Character Options", UDim2.new(0.42, 0, 1, 0), UDim2.new(0, 0, 0, 0))
+        AddToggle(charCard, "Client Headless", "Hides head & face on character", "Headless")
+        AddToggle(charCard, "Client Korblox", "Hides right lower leg & foot", "KorbloxLeg")
+        AddToggle(charCard, "Spinbot", "Spins character root", "Spinbot")
+        AddSlider(charCard, "Spin speed", 15, 720, 0, " deg/s", "SpinSpeed")
+        BuildESPPreview(PageBody, UDim2.new(0.55, 0, 1, 0), UDim2.new(0.45, 0, 0, 0), "Large Skin & Character Preview")
+    end
+end
+
+local NavItems = {
+    { Name = "Combat", Icon = Emoji.Combat },
+    { Name = "Triggers", Icon = Emoji.Triggers },
+    { Name = "Vehicles", Icon = Emoji.Vehicles },
+    { Name = "Visuals", Icon = Emoji.Visuals },
+    { Name = "Morph", Icon = Emoji.Morph },
+    { Name = "Misc", Icon = Emoji.Misc },
+    { Name = "Skins", Icon = Emoji.Skins },
+    { Name = "Customize", Icon = Emoji.Customize },
+    { Name = "Premium", Icon = Emoji.Premium }
+}
+
+local NavButtons = {}
+local function UpdateNavStyling()
+    for name, data in pairs(NavButtons) do
+        local active = (Config.ActiveTab == name)
+        Tween(data.Btn, { BackgroundTransparency = active and 0 or 1 }, 0.12)
+        data.IconLbl.TextColor3 = active and Theme.Accent or Theme.TextSecondary
+        data.TextLbl.TextColor3 = active and Theme.TextPrimary or Theme.TextSecondary
+    end
+end
+
+for _, item in ipairs(NavItems) do
+    local btn = Create("TextButton", {
+        Size = UDim2.new(1, 0, 0, 29), BackgroundColor3 = Theme.CardBg,
+        BackgroundTransparency = (item.Name == Config.ActiveTab) and 0 or 1,
+        Text = "", AutoButtonColor = false
+    }, NavContainer)
+    AddCorner(btn, 7)
+
+    local iconLbl = Create("TextLabel", {
+        Size = UDim2.new(0, 28, 1, 0), Position = UDim2.new(0, 6, 0, 0),
+        BackgroundTransparency = 1, Text = item.Icon,
+        TextColor3 = (item.Name == Config.ActiveTab) and Theme.Accent or Theme.TextSecondary,
+        Font = Enum.Font.GothamBold, TextSize = 14
+    }, btn)
+
+    local textLbl = Create("TextLabel", {
+        Size = UDim2.new(1, -40, 1, 0), Position = UDim2.new(0, 36, 0, 0),
+        BackgroundTransparency = 1, Text = item.Name,
+        TextColor3 = (item.Name == Config.ActiveTab) and Theme.TextPrimary or Theme.TextSecondary,
+        Font = Enum.Font.GothamSemibold, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left
+    }, btn)
+
+    NavButtons[item.Name] = { Btn = btn, IconLbl = iconLbl, TextLbl = textLbl }
+    btn.MouseButton1Click:Connect(function()
+        PlayUiSound(1.0)
+        if item.Name == "Premium" and not Config.PremiumUnlocked then
+            PremiumKeyOverlay.Visible = true
+            return
+        end
+        Config.ActiveTab = item.Name
+        Config.ActiveSubTab = TabMeta[item.Name].SubTabs[1]
+        UpdateNavStyling()
+        RenderCurrentPage()
+    end)
+end
+
+ResetBtn.MouseButton1Click:Connect(function()
+    PlayUiSound(0.95)
+    Config.ESPEnabled = false
+    Config.ChamsEnabled = false
+    Config.AimbotEnabled = false
+    Config.TriggerbotEnabled = false
+    Config.SilentAimHitbox = false
+    Config.PremiumWallbang = false
+    Config.SpeedEnabled = false
+    Config.JumpPowerEnabled = false
+    Config.FlyEnabled = false
+    Config.Noclip = false
+    Config.Spinbot = false
+    Config.AdminLoopBring = false
+    Config.AdminOrbitTarget = false
+    Config.AdminFlingActive = false
+    Config.AdminBringAllLoop = false
+    RestoreHitboxState()
+    RestoreNoclipState()
+    ApplyWalkSpeedState(false)
+    ApplyJumpPowerState(false)
+    RefreshActiveList()
+    RenderCurrentPage()
+end)
+
+local function SafeDraw(drawType, props)
+    if type(Drawing) ~= "table" and type(Drawing) ~= "function" then return nil end
+    local ok, obj = pcall(function() return Drawing.new(drawType) end)
+    if ok and obj then
+        if props then
+            for k, v in pairs(props) do pcall(function() obj[k] = v end) end
+        end
+        return obj
+    end
+    return nil
+end
+
+local FOVCircle = SafeDraw("Circle", {
+    Thickness = 1.5, NumSides = 48, Filled = false, Color = Theme.Accent, Visible = false
+})
+
+local PlayerESPMap = {}
+local function IsTeammate(plr)
+    if not LocalPlayer.Team or not plr.Team then return false end
+    return LocalPlayer.Team == plr.Team
+end
+
+local function CreatePlayerESP(plr)
+    if plr == LocalPlayer then return end
+    local obj = {
+        Box = SafeDraw("Square", { Filled = false, Visible = false }),
+        BoxOutline = SafeDraw("Square", { Filled = false, Color = Color3.new(0, 0, 0), Visible = false }),
+        HealthBar = SafeDraw("Line", { Visible = false }),
+        HealthBg = SafeDraw("Line", { Visible = false }),
+        Name = SafeDraw("Text", { Center = true, Outline = true, Size = 13, Visible = false }),
+        Tracer = SafeDraw("Line", { Visible = false })
+    }
+    PlayerESPMap[plr] = obj
+end
+
+local function RemovePlayerESP(plr)
+    local obj = PlayerESPMap[plr]
+    if not obj then return end
+    pcall(function()
+        if obj.Box then obj.Box:Remove() end
+        if obj.BoxOutline then obj.BoxOutline:Remove() end
+        if obj.HealthBar then obj.HealthBar:Remove() end
+        if obj.HealthBg then obj.HealthBg:Remove() end
+        if obj.Name then obj.Name:Remove() end
+        if obj.Tracer then obj.Tracer:Remove() end
+    end)
+    PlayerESPMap[plr] = nil
+end
+
+for _, p in ipairs(Players:GetPlayers()) do CreatePlayerESP(p) end
+AddConnection(Players.PlayerAdded:Connect(CreatePlayerESP))
+AddConnection(Players.PlayerRemoving:Connect(RemovePlayerESP))
+
+local function UpdateChams()
+    local activeHighlights = 0
+    local maxHighlights = 24
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr ~= LocalPlayer and plr.Character then
+            local hl = plr.Character:FindFirstChild("MARCYEZ_Cham")
+            local isTeam = IsTeammate(plr)
+            local premCham = Config.PremiumUnlocked and (Config.PremiumChams or Config.GlowEffects) and not isTeam
+            local shouldShow = Config.Authenticated
+                and (activeHighlights < maxHighlights)
+                and (premCham or (Config.ChamsEnabled and ((isTeam and Config.ESPTeammates) or (not isTeam and Config.ESPEnemies))))
+            if shouldShow then
+                activeHighlights = activeHighlights + 1
+                if not hl then hl = Create("Highlight", { Name = "MARCYEZ_Cham" }, plr.Character) end
+                if hl then
+                    hl.FillColor = premCham and Theme.AccentBlue or (isTeam and Config.TeamColor or Config.EnemyColor)
+                    hl.OutlineColor = premCham and Theme.Accent or Config.ChamsOutlineColor
+                    hl.FillTransparency = premCham and 0.35 or Config.ChamsFillTransparency
+                    hl.OutlineTransparency = 0
+                    hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+                end
+            elseif hl then
+                hl:Destroy()
+            end
+        end
+    end
+end
+
+local function GetClosestTarget()
+    local bestTarget = nil
+    local shortestDist = Config.AimbotFOV
+    local mousePos = UserInputService:GetMouseLocation()
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr ~= LocalPlayer and plr.Character then
+            local skipTeam = Config.AimbotTeamCheck and IsTeammate(plr)
+            if not skipTeam then
+                local hum = plr.Character:FindFirstChildOfClass("Humanoid")
+                local part = plr.Character:FindFirstChild(Config.AimbotPart) or plr.Character:FindFirstChild("HumanoidRootPart")
+                if hum and hum.Health > 0 and part then
+                    local screenPos, onScreen = Camera:WorldToViewportPoint(part.Position)
+                    if onScreen then
+                        local dist = (Vector2.new(screenPos.X, screenPos.Y) - mousePos).Magnitude
+                        if dist < shortestDist then
+                            shortestDist = dist
+                            bestTarget = part
+                        end
+                    end
+                end
+            end
+        end
+    end
+    return bestTarget
+end
+
+UnloadAll = function()
+    Unloaded = true
+    ApplyWalkSpeedState(false)
+    ApplyJumpPowerState(false)
+    RestoreNoclipState()
+    RestoreHitboxState()
+    SetSpectateState(false)
+    SetFreeCamState(false)
+    Config.SkyPreset = "Default"
+    ApplySkyPreset()
+    pcall(function() MarcySky:Destroy() end)
+    pcall(function() MarcyCC:Destroy() end)
+    pcall(function() BlurObj:Destroy() end)
+    pcall(function() if OverheadBadgeGui then OverheadBadgeGui:Destroy() end end)
+    for _, conn in ipairs(Connections) do pcall(function() conn:Disconnect() end) end
+    for plr in pairs(PlayerESPMap) do RemovePlayerESP(plr) end
+    if FOVCircle then pcall(function() FOVCircle:Remove() end) end
+    for _, plr in ipairs(Players:GetPlayers()) do
+        ApplyClientIsolateToPlayer(plr, false)
+        if plr.Character and plr.Character:FindFirstChild("MARCYEZ_Cham") then plr.Character.MARCYEZ_Cham:Destroy() end
+    end
+    pcall(function() ScreenGui:Destroy() end)
+end
+
+AddConnection(UserInputService.InputBegan:Connect(function(input, gpe)
+    if input.UserInputType == Enum.UserInputType.MouseButton2 and Config.Authenticated and Config.FreeCamEnabled then
+        FreeCamRightDrag = true
+    end
+    if gpe or not Config.Authenticated then return end
+    if input.KeyCode == Config.ToggleKey then
+        Config.MenuOpen = not Config.MenuOpen
+        MainFrame.Visible = Config.MenuOpen
+    elseif input.KeyCode == Config.UnloadKey then
+        UnloadAll()
+    end
+end))
+
+AddConnection(UserInputService.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton2 then FreeCamRightDrag = false end
+end))
+
+AddConnection(UserInputService.InputChanged:Connect(function(input)
+    if Config.Authenticated and Config.FreeCamEnabled and FreeCamRightDrag and input.UserInputType == Enum.UserInputType.MouseMovement then
+        FreeCamTargetYaw = FreeCamTargetYaw - (input.Delta.X * (Config.FreeCamSensitivity * 0.008))
+        FreeCamTargetPitch = math.clamp(
+            FreeCamTargetPitch - (input.Delta.Y * (Config.FreeCamSensitivity * 0.008)),
+            math.rad(-85),
+            math.rad(85)
+        )
+    end
+end))
+
+AddConnection(UserInputService.JumpRequest:Connect(function()
+    if Config.Authenticated and Config.InfiniteJump and LocalPlayer.Character then
+        local hum = LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+        if hum then hum:ChangeState(Enum.HumanoidStateType.Jumping) end
+    end
+end))
+
+local lastTriggerFire = 0
+local lastWallbangTick = 0
+local orbitAngle = 0
+
+AddConnection(RunService.RenderStepped:Connect(function(dt)
+    if Unloaded then return end
+    if dt > 0.002 then LastMeasuredFPS = math.floor(1 / dt) end
+
+    if Config.Authenticated and Config.SelectedBadge ~= "None" and OverheadBadgeGui and OverheadBadgeGui.Enabled then
+        local tNow = os.clock()
+        if Config.BadgeRainbowMode and OverheadTitleGrad and OverheadStrokeGrad then
+            local h1 = (tNow * 0.25) % 1
+            local h2 = (h1 + 0.18) % 1
+            local c1 = Color3.fromHSV(h1, 0.85, 1)
+            local c2 = Color3.fromHSV(h2, 0.85, 1)
+            OverheadTitleGrad.Color = ColorSequence.new(c1, c2)
+            OverheadStrokeGrad.Color = ColorSequence.new(c1, c2)
+        end
+        if OverheadStrokeGrad then
+            OverheadStrokeGrad.Rotation = (tNow * 90) % 360
+        end
+        if OverheadBadgeStroke then
+            OverheadBadgeStroke.Thickness = Config.BadgePulseGlow and (1.3 + math.sin(tNow * 4.5) * 0.5) or 1.4
+        end
+    end
+
+    if Config.Authenticated and Config.CustomCursorEnabled then
+        local mLoc = UserInputService:GetMouseLocation()
+        CustomCursorFrame.Visible = true
+        CustomCursorFrame.BackgroundColor3 = Theme.Accent
+        CustomCursorFrame.Position = UDim2.new(0, mLoc.X - 9, 0, mLoc.Y - 9)
+    else
+        CustomCursorFrame.Visible = false
+    end
+
+    if not Config.Authenticated then return end
+
+    if Config.PremiumUnlocked and Config.PremiumWallbang then
+        local now = os.clock()
+        if (now - lastWallbangTick) >= 0.06 then
+            lastWallbangTick = now
+            ExecutePremiumWallbangStep()
+        end
+    end
+
+    if Config.FreeCamEnabled then
+        local rotAlpha = 1 - math.exp(-math.max(Config.FreeCamSmoothness * 1.4, 1) * dt)
+        FreeCamSmoothYaw = FreeCamSmoothYaw + (FreeCamTargetYaw - FreeCamSmoothYaw) * rotAlpha
+        FreeCamSmoothPitch = FreeCamSmoothPitch + (FreeCamTargetPitch - FreeCamSmoothPitch) * rotAlpha
+        local rotCF = CFrame.fromEulerAnglesYXZ(FreeCamSmoothPitch, FreeCamSmoothYaw, 0)
+        local dir = Vector3.new(0, 0, 0)
+        if UserInputService:IsKeyDown(Enum.KeyCode.W) then dir = dir + rotCF.LookVector end
+        if UserInputService:IsKeyDown(Enum.KeyCode.S) then dir = dir - rotCF.LookVector end
+        if UserInputService:IsKeyDown(Enum.KeyCode.D) then dir = dir + rotCF.RightVector end
+        if UserInputService:IsKeyDown(Enum.KeyCode.A) then dir = dir - rotCF.RightVector end
+        if UserInputService:IsKeyDown(Enum.KeyCode.E) then dir = dir + Vector3.new(0, 1, 0) end
+        if UserInputService:IsKeyDown(Enum.KeyCode.Q) then dir = dir - Vector3.new(0, 1, 0) end
+        local mult = UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) and 2.1 or 1
+        local desiredVel = (dir.Magnitude > 0) and (dir.Unit * Config.FreeCamSpeed * mult) or Vector3.new(0, 0, 0)
+        local velAlpha = 1 - math.exp(-math.max(Config.FreeCamSmoothness, 1) * dt)
+        FreeCamVelocity = FreeCamVelocity:Lerp(desiredVel, velAlpha)
+        FreeCamPos = FreeCamPos + (FreeCamVelocity * dt)
+        local posAlpha = 1 - math.exp(-math.max(Config.FreeCamSmoothness * 1.6, 1) * dt)
+        FreeCamSmoothPos = FreeCamSmoothPos:Lerp(FreeCamPos, posAlpha)
+        Camera.CameraType = Enum.CameraType.Scriptable
+        Camera.CFrame = CFrame.new(FreeCamSmoothPos) * CFrame.fromEulerAnglesYXZ(FreeCamSmoothPitch, FreeCamSmoothYaw, 0)
+    end
+
+    if FOVCircle then
+        FOVCircle.Visible = Config.ShowFOVCircle and Config.AimbotEnabled
+        FOVCircle.Radius = Config.AimbotFOV
+        FOVCircle.Position = UserInputService:GetMouseLocation()
+    end
+
+    if (Config.AimbotEnabled or (Config.PremiumUnlocked and Config.PremiumAutoLock)) and UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton2) then
+        local target = GetClosestTarget()
+        if target then
+            local targetCF = CFrame.new(Camera.CFrame.Position, target.Position)
+            local smooth = (Config.PremiumUnlocked and Config.PremiumAutoLock) and math.max(Config.AimbotSmoothness, 0.45) or Config.AimbotSmoothness
+            Camera.CFrame = Camera.CFrame:Lerp(targetCF, math.clamp(smooth, 0.05, 1))
+        end
+    end
+
+    local trigActive = Config.TriggerbotEnabled or (Config.PremiumUnlocked and Config.PremiumRapidTrigger)
+    if trigActive and Mouse.Target then
+        local now = os.clock()
+        local cooldown = (Config.PremiumUnlocked and Config.PremiumRapidTrigger) and 0.015 or Config.TriggerDelay
+        if (now - lastTriggerFire) >= cooldown then
+            local model = Mouse.Target:FindFirstAncestorOfClass("Model")
+            local plr = model and Players:GetPlayerFromCharacter(model)
+            if plr and plr ~= LocalPlayer then
+                local skip = Config.TriggerTeamCheck and IsTeammate(plr)
+                local hum = model:FindFirstChildOfClass("Humanoid")
+                if not skip and hum and hum.Health > 0 and type(mouse1click) == "function" then
+                    lastTriggerFire = now
+                    pcall(mouse1click)
+                end
+            end
+        end
+    end
+
+    UpdateChams()
+
+    local myRoot = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+    local vpSize = Camera.ViewportSize
+
+    for plr, esp in pairs(PlayerESPMap) do
+        local char = plr.Character
+        local hum = char and char:FindFirstChildOfClass("Humanoid")
+        local root = char and char:FindFirstChild("HumanoidRootPart")
+        local head = char and char:FindFirstChild("Head")
+        local isTeam = IsTeammate(plr)
+        local allowedTeam = (isTeam and Config.ESPTeammates) or (not isTeam and Config.ESPEnemies)
+        local premEspActive = Config.PremiumUnlocked and (Config.PremiumESP or Config.CustomNameTags or Config.PremiumHealthBar or Config.CustomESPGradients) and not isTeam
+
+        if esp.Tracer then
+            if Config.PremiumUnlocked and Config.PremiumTracers and not isTeam and char and hum and hum.Health > 0 and root then
+                local pos3d, onScr = Camera:WorldToViewportPoint(root.Position)
+                if onScr then
+                    esp.Tracer.Visible = true
+                    esp.Tracer.From = Vector2.new(vpSize.X * 0.5, vpSize.Y)
+                    esp.Tracer.To = Vector2.new(pos3d.X, pos3d.Y)
+                    esp.Tracer.Color = Theme.AccentBlue
+                    esp.Tracer.Thickness = 1.6
+                else
+                    esp.Tracer.Visible = false
+                end
+            else
+                esp.Tracer.Visible = false
+            end
+        end
+
+        if esp.Box then
+            if (Config.ESPEnabled or premEspActive) and (allowedTeam or premEspActive) and char and hum and hum.Health > 0 and root and head then
+                local rootPos, onScreen = Camera:WorldToViewportPoint(root.Position)
+                if onScreen then
+                    local topPos = Camera:WorldToViewportPoint(head.Position + Vector3.new(0, 0.6, 0))
+                    local botPos = Camera:WorldToViewportPoint(root.Position - Vector3.new(0, 3, 0))
+                    local height = math.clamp(math.abs(botPos.Y - topPos.Y), 8, 800)
+                    local width = height * 0.58
+                    local boxX = rootPos.X - width / 2
+                    local boxY = topPos.Y
+                    local col = premEspActive and Theme.AccentBlue or (isTeam and Config.TeamColor or Config.EnemyColor)
+
+                    esp.Box.Visible = Config.ESPBox or premEspActive
+                    esp.Box.Size = Vector2.new(width, height)
+                    esp.Box.Position = Vector2.new(boxX, boxY)
+                    esp.Box.Color = col
+                    esp.Box.Thickness = Config.ESPBoxThickness
+
+                    esp.BoxOutline.Visible = Config.ESPBox or premEspActive
+                    esp.BoxOutline.Size = Vector2.new(width + 2, height + 2)
+                    esp.BoxOutline.Position = Vector2.new(boxX - 1, boxY - 1)
+                    esp.BoxOutline.Thickness = Config.ESPBoxThickness + 1
+
+                    local hpPct = math.clamp(hum.Health / math.max(hum.MaxHealth, 1), 0, 1)
+                    esp.HealthBg.Visible = Config.ESPHealthBar or premEspActive or Config.PremiumHealthBar
+                    esp.HealthBg.From = Vector2.new(boxX - 6, boxY + height)
+                    esp.HealthBg.To = Vector2.new(boxX - 6, boxY)
+                    esp.HealthBg.Color = Color3.new(0, 0, 0)
+                    esp.HealthBg.Thickness = 3
+
+                    esp.HealthBar.Visible = Config.ESPHealthBar or premEspActive or Config.PremiumHealthBar
+                    esp.HealthBar.From = Vector2.new(boxX - 6, boxY + height)
+                    esp.HealthBar.To = Vector2.new(boxX - 6, boxY + height - (height * hpPct))
+                    esp.HealthBar.Color = Theme.HealthGreen
+                    esp.HealthBar.Thickness = 2
+
+                    esp.Name.Visible = Config.ESPName or premEspActive
+                    if (premEspActive or Config.CustomNameTags) and myRoot then
+                        local distStuds = math.floor((root.Position - myRoot.Position).Magnitude)
+                        esp.Name.Text = string.format("%s [%dm | %dHP]", plr.Name, distStuds, math.floor(hum.Health))
+                    else
+                        esp.Name.Text = plr.Name
+                    end
+                    esp.Name.Position = Vector2.new(rootPos.X, boxY - 16)
+                    esp.Name.Color = premEspActive and Theme.AccentBlue or Config.NameColor
+                else
+                    esp.Box.Visible = false
+                    esp.BoxOutline.Visible = false
+                    esp.HealthBar.Visible = false
+                    esp.HealthBg.Visible = false
+                    esp.Name.Visible = false
+                end
+            else
+                esp.Box.Visible = false
+                esp.BoxOutline.Visible = false
+                esp.HealthBar.Visible = false
+                esp.HealthBg.Visible = false
+                esp.Name.Visible = false
+            end
+        end
+    end
+end))
+
+AddConnection(RunService.Heartbeat:Connect(function(dt)
+    if Unloaded or not Config.Authenticated then return end
+    local char = LocalPlayer.Character
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    local root = char and char:FindFirstChild("HumanoidRootPart")
+
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if ClientBannedUsers[plr.UserId] then
+            ApplyClientIsolateToPlayer(plr, true)
+        end
+    end
+
+    if hum and root then
+        if Config.AdminUnlocked then
+            local admTarget = GetAdminTargetPlayer()
+            local tRoot = admTarget and admTarget ~= LocalPlayer and admTarget.Character and admTarget.Character:FindFirstChild("HumanoidRootPart")
+
+            if Config.AdminLoopBring and tRoot then
+                tRoot.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
+                tRoot.CFrame = root.CFrame * CFrame.new(0, 0, -4.5)
+            end
+
+            if Config.AdminBringAllLoop then
+                local idx = 0
+                for _, plr in ipairs(Players:GetPlayers()) do
+                    if plr ~= LocalPlayer and plr.Character then
+                        local pr = plr.Character:FindFirstChild("HumanoidRootPart")
+                        if pr then
+                            idx = idx + 1
+                            pr.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
+                            pr.CFrame = root.CFrame * CFrame.new((idx % 5 - 2) * 3, 0, -5 - math.floor(idx / 5) * 3)
+                        end
+                    end
+                end
+            end
+
+            if Config.AdminOrbitTarget and tRoot then
+                orbitAngle = orbitAngle + (Config.AdminOrbitSpeed * dt)
+                local ox = math.cos(orbitAngle) * Config.AdminOrbitRadius
+                local oz = math.sin(orbitAngle) * Config.AdminOrbitRadius
+                local orbitPos = tRoot.Position + Vector3.new(ox, 1.5, oz)
+                root.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
+                root.CFrame = CFrame.lookAt(orbitPos, tRoot.Position)
+            end
+
+            if Config.AdminFlingActive and tRoot then
+                for _, p in ipairs(char:GetDescendants()) do
+                    if p:IsA("BasePart") then p.CanCollide = false end
+                end
+                root.CFrame = tRoot.CFrame
+                root.AssemblyAngularVelocity = Vector3.new(0, 9000, 0)
+                root.AssemblyLinearVelocity = Vector3.new(0, 120, 0)
+            end
+        end
+
+        if Config.SpeedEnabled then hum.WalkSpeed = Config.WalkSpeed end
+        if Config.JumpPowerEnabled then
+            hum.UseJumpPower = true
+            hum.JumpPower = Config.JumpPower
+        end
+        if Config.Bunnyhop and UserInputService:IsKeyDown(Enum.KeyCode.Space) then
+            if hum.FloorMaterial ~= Enum.Material.Air then
+                hum:ChangeState(Enum.HumanoidStateType.Jumping)
+            end
+        end
+        if Config.Noclip then
+            for _, part in ipairs(char:GetDescendants()) do
+                if part:IsA("BasePart") then part.CanCollide = false end
+            end
+        end
+        if Config.FlyEnabled then
+            local moveDir = Vector3.new(0, 0, 0)
+            if UserInputService:IsKeyDown(Enum.KeyCode.W) then moveDir = moveDir + Camera.CFrame.LookVector end
+            if UserInputService:IsKeyDown(Enum.KeyCode.S) then moveDir = moveDir - Camera.CFrame.LookVector end
+            if UserInputService:IsKeyDown(Enum.KeyCode.A) then moveDir = moveDir - Camera.CFrame.RightVector end
+            if UserInputService:IsKeyDown(Enum.KeyCode.D) then moveDir = moveDir + Camera.CFrame.RightVector end
+            if UserInputService:IsKeyDown(Enum.KeyCode.Space) then moveDir = moveDir + Vector3.new(0, 1, 0) end
+            if UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) then moveDir = moveDir - Vector3.new(0, 1, 0) end
+            root.AssemblyLinearVelocity = (moveDir.Magnitude > 0) and (moveDir.Unit * Config.FlySpeed) or Vector3.new(0, 0, 0)
+        end
+        if Config.Spinbot then
+            root.CFrame = root.CFrame * CFrame.Angles(0, math.rad(Config.SpinSpeed * dt), 0)
+        end
+        local head = char:FindFirstChild("Head")
+        if head then head.Transparency = Config.Headless and 1 or 0 end
+        local rLowerLeg = char:FindFirstChild("RightLowerLeg")
+        local rFoot = char:FindFirstChild("RightFoot")
+        if rLowerLeg then rLowerLeg.Transparency = Config.KorbloxLeg and 1 or 0 end
+        if rFoot then rFoot.Transparency = Config.KorbloxLeg and 1 or 0 end
+
+        local seat = hum.SeatPart
+        if seat and seat:IsA("VehicleSeat") then
+            if Config.CarBoostEnabled and UserInputService:IsKeyDown(Enum.KeyCode.W) then
+                local fwd = Vector3.new(seat.CFrame.LookVector.X, 0, seat.CFrame.LookVector.Z)
+                if fwd.Magnitude > 0.01 then
+                    seat.AssemblyLinearVelocity = Vector3.new(
+                        fwd.Unit.X * Config.CarBoostSpeed,
+                        seat.AssemblyLinearVelocity.Y,
+                        fwd.Unit.Z * Config.CarBoostSpeed
+                    )
+                end
+            end
+            if Config.PremiumUnlocked and Config.CarAntiGrav then
+                seat.AssemblyLinearVelocity = Vector3.new(
+                    seat.AssemblyLinearVelocity.X,
+                    math.max(seat.AssemblyLinearVelocity.Y, 6),
+                    seat.AssemblyLinearVelocity.Z
+                )
+            end
+            if Config.CarNoclip and seat.Parent then
+                for _, p in ipairs(seat.Parent:GetDescendants()) do
+                    if p:IsA("BasePart") then p.CanCollide = false end
+                end
+            end
+        end
+    end
+
+    if Config.SilentAimHitbox then
+        for _, plr in ipairs(Players:GetPlayers()) do
+            if plr ~= LocalPlayer and plr.Character and not IsTeammate(plr) then
+                local hrp = plr.Character:FindFirstChild("HumanoidRootPart")
+                if hrp then
+                    hrp.Size = Vector3.new(Config.HitboxSize, Config.HitboxSize, Config.HitboxSize)
+                    hrp.Transparency = 0.75
+                    hrp.CanCollide = false
+                end
+            end
+        end
+    end
+end))
+
+if type(Env) == "table" then
+    pcall(function() Env.MARCYEZ_Cleanup = UnloadAll end)
+end
+
+task.spawn(function()
+    local duration = 5.0
+    local startClock = os.clock()
+    local nextStrike = 0.75
+    local milestones = {
+        { t = 0.0, txt = "Snow & lightning boot sequence..." },
+        { t = 1.3, txt = "Loading emblem, theme & ESP preview..." },
+        { t = 2.6, txt = "Preparing Morph presets & Car Spawner..." },
+        { t = 3.9, txt = "Arming Wallbang, profile vault & gate..." }
+    }
+    while not Unloaded and not Config.Authenticated do
+        local elapsed = os.clock() - startClock
+        local ratio = math.clamp(elapsed / duration, 0, 1)
+        local remaining = math.max(0, duration - elapsed)
+
+        for _, fl in ipairs(Snowflakes) do
+            fl.Y = (fl.Y + (fl.SpeedY * 0.05)) % 1.05
+            fl.X = (fl.X + (fl.DriftX * 0.05) + (math.sin(elapsed * 2.5 + fl.Phase) * 0.002)) % 1.0
+            fl.Frame.Position = UDim2.new(fl.X, 0, fl.Y, 0)
+        end
+
+        if elapsed >= nextStrike and elapsed < duration then
+            nextStrike = elapsed + math.random(95, 145) / 100
+            LightningFlash.BackgroundTransparency = 0.35
+            Tween(LightningFlash, { BackgroundTransparency = 1 }, 0.24)
+        end
+
+        for _, m in ipairs(milestones) do
+            if elapsed >= m.t then loadStatus.Text = m.txt end
+        end
+
+        loadFill.Size = UDim2.new(math.max(ratio, 0.02), 0, 1, 0)
+        loadPct.Text = string.format("%d%% • %.1fs", math.floor(ratio * 100 + 0.5), remaining)
+
+        if elapsed >= duration then break end
+        task.wait(0.05)
+    end
+
+    if not Unloaded then
+        FullscreenLoader.Visible = false
+        if Config.Authenticated then
+            MainFrame.Visible = Config.MenuOpen
+            DiscordWatermark.Visible = true
+            UpdateOverheadBadge()
+            RefreshActiveList()
+            RenderCurrentPage()
+        else
+            KeyOverlay.Visible = true
+        end
+    end
+end)
